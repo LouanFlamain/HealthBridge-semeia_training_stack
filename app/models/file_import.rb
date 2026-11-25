@@ -1,0 +1,13 @@
+class FileImport < ApplicationRecord
+  belongs_to :healthcare_facility
+
+  enum :status, {
+    pending: "pending",
+    processing: "processing",
+    completed: "completed",
+    failed: "failed"
+  }, validate: true
+
+  validates :filename, presence: true
+  validates :checksum, presence: true, format: { with: /\A[0-9a-f]{64}\z/ }, uniqueness: { scope: :healthcare_facility_id }
+end

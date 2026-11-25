@@ -1,0 +1,19 @@
+# Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+
+one:
+  healthcare_facility: one
+  filename: MyString
+  checksum: MyString
+  status: MyString
+  payload: 
+  error_message: MyText
+  processed_at: 2026-11-25 18:26:34
+
+two:
+  healthcare_facility: two
+  filename: MyString
+  checksum: MyString
+  status: MyString
+  payload: 
+  error_message: MyText
+  processed_at: 2026-11-25 18:26:34
