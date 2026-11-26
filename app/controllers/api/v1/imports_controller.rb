@@ -27,7 +27,7 @@ module Api
           )
         end
 
-        render json: serialize_imports(imports), status: ok
+        render json: serialize_imports(imports), status: :ok
       end
 
       def show

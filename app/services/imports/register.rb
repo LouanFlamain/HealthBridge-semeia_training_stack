@@ -14,23 +14,35 @@ module Imports
       @content = content
     end
 
-    def call
-      payload = parse_content
-      facility = find_facility(payload)
+  def call
+    payload = parse_content
+    facility = find_facility(payload)
 
-      checksum = Digest::SHA256.hexdigest(@content)
-      existing_import = FileImport.find_by(healthcare_facility_id: facility.id, checksum: checksum)
+    checksum = Digest::SHA256.hexdigest(@content)
 
-      return existing_import if existing_import
+    facility.with_lock do
+      unless facility.active?
+        raise InactiveFacility, "Healthcare facility is inactive"
+      end
 
-      FileImport.create!(
-        healthcare_facility: facility,
-        filename: @filename,
-        checksum: checksum,
-        payload: payload,
-        status: :pending
+      existing_import = FileImport.find_by(
+        healthcare_facility_id: facility.id,
+        checksum: checksum
       )
+
+      if existing_import
+        existing_import
+      else
+        FileImport.create!(
+          healthcare_facility: facility,
+          filename: @filename,
+          checksum: checksum,
+          payload: payload,
+          status: :pending
+        )
+      end
     end
+  end
 
     private
     def parse_content
@@ -49,17 +61,13 @@ module Imports
       facility_code = payload["facility_code"]
 
       unless facility_code.is_a?(String) && facility_code.present?
-        raise InvalidPayload, "Healthcare facility not found"
+        raise InvalidPayload, "Facility code is required"
       end
 
       facility = HealthcareFacility.find_by(code: facility_code)
 
       unless facility
         raise UnknownFacility, "Healthcare facility not found"
-      end
-
-      unless facility.active?
-        raise InactiveFacility, "Healthcare facility is inactive"
       end
 
       facility

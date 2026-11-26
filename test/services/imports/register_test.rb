@@ -135,7 +135,7 @@ module Imports
           service.call
         end
 
-        assert_equal "Healthcare facility not found", error.message
+        assert_equal "Facility code is required", error.message
       end
     end
 
@@ -155,7 +155,7 @@ module Imports
             service.call
           end
 
-          assert_equal "Healthcare facility not found", error.message
+          assert_equal "Facility code is required", error.message
         end
       end
     end
