@@ -110,7 +110,6 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   test "should update a facility" do
     assert_changes -> { @facility.reload.name },
       to: "Updated hospital" do
-
       patch api_v1_facilities_update_url(@facility.id),
         params: {
           facility: {
