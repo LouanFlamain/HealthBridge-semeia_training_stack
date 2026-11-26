@@ -14,10 +14,15 @@ Rails.application.routes.draw do
 
   namespace :api do
     namespace :v1 do
+      # facilities
       get "facilities", to: "facilities#index", as: :facilities_index
       get "facilities/:id", to: "facilities#show", as: :facilities_show
       post "facilities", to: "facilities#create", as: :facilities_create
       patch "facilities/:id", to: "facilities#update", as: :facilities_update
+
+      # imports
+      get "imports", to: "imports#index", as: :imports_index
+      get "imports/:id", to: "imports#show", as: :imports_show
     end
   end
 end
