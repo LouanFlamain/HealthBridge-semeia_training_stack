@@ -1,6 +1,8 @@
 module Api
   module V1
     class ImportsController < BaseController
+      before_action :set_file_import, only: [ :show ]
+
       def index
         imports = FileImport.includes(:healthcare_facility).order(created_at: :desc, id: :desc)
 
@@ -25,7 +27,20 @@ module Api
           )
         end
 
-        render json: imports.as_json(
+        render json: serialize_imports(imports), status: ok
+      end
+
+      def show
+        render json: serialize_imports(@file_import), status: :ok
+      end
+
+      private
+      def set_file_import
+        @file_import = FileImport.find(params[:id])
+      end
+
+      def serialize_imports(resource)
+        resource.as_json(
           only: [
             :id,
             :healthcare_facility_id,
@@ -39,7 +54,7 @@ module Api
               only: [ :id, :name, :code ]
             }
           }
-        ), status: :ok
+        )
       end
     end
   end

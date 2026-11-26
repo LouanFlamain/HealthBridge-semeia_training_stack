@@ -6,6 +6,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     @file_import = file_imports(:pending_import)
   end
 
+  # index
   test "should get all imports" do
     get api_v1_imports_index_url
 
@@ -127,5 +128,70 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)
 
     assert_equal [], body
+  end
+
+  # show
+  test "should get a file import by id" do
+    get api_v1_imports_show_url(@file_import.id)
+
+    assert_response :ok
+
+    body = JSON.parse(response.body)
+
+    assert_equal @file_import.id, body["id"]
+    assert_equal @file_import.filename, body["filename"]
+    assert_equal @file_import.status, body["status"]
+
+    assert_equal @file_import.healthcare_facility_id,
+      body["healthcare_facility_id"]
+
+    assert_equal @facility.id,
+      body["healthcare_facility"]["id"]
+
+    assert_equal @facility.name,
+      body["healthcare_facility"]["name"]
+
+    assert_equal @facility.code,
+      body["healthcare_facility"]["code"]
+  end
+
+  test "should only expose public import details" do
+    get api_v1_imports_show_url(@file_import.id)
+
+    assert_response :ok
+
+    body = JSON.parse(response.body)
+
+    expected_keys = [
+      "id",
+      "healthcare_facility_id",
+      "filename",
+      "status",
+      "processed_at",
+      "created_at",
+      "healthcare_facility"
+    ]
+
+    expected_facility_keys = [
+      "id",
+      "name",
+      "code"
+    ]
+
+    assert_equal expected_keys.sort,
+      body.keys.sort
+
+    assert_equal expected_facility_keys.sort,
+      body["healthcare_facility"].keys.sort
+  end
+
+  test "should return not found for an unknown import" do
+    get api_v1_imports_show_url(0)
+
+    assert_response :not_found
+
+    body = JSON.parse(response.body)
+
+    assert_equal "Ressource not found", body["error"]
   end
 end
