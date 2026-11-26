@@ -59,7 +59,7 @@ module Imports
       end
 
       unless facility.active?
-        raise InactiveFacility, "Healthcare is inactive"
+        raise InactiveFacility, "Healthcare facility is inactive"
       end
 
       facility
