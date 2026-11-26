@@ -1,13 +1,18 @@
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
+hospital_one:
+  name: "Hôpital de test"
+  code: "HOSP-TEST-001"
+  sftp_username: "test_hospital_001"
+  active: true
 
-one:
-  name: MyString
-  code: MyString
-  sftp_username: MyString
-  active: false
+hospital_two:
+  name: "Clinique de test"
+  code: "HOSP-TEST-002"
+  sftp_username: "test_hospital_002"
+  active: true
 
-two:
-  name: MyString
-  code: MyString
-  sftp_username: MyString
+inactive_hospital:
+  name: "Hôpital désactivé"
+  code: "HOSP-TEST-003"
+  sftp_username: "test_hospital_003"
   active: false

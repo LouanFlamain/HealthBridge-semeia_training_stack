@@ -1,19 +1,28 @@
 # Read about fixtures at https://api.rubyonrails.org/classes/ActiveRecord/FixtureSet.html
 
-one:
-  healthcare_facility: one
-  filename: MyString
-  checksum: MyString
-  status: MyString
-  payload: 
-  error_message: MyText
-  processed_at: 2026-11-25 18:26:34
+pending_import:
+  healthcare_facility: hospital_one
+  filename: "pending_measurements.json"
+  checksum: <%= "a" * 64 %>
+  status: pending
 
-two:
-  healthcare_facility: two
-  filename: MyString
-  checksum: MyString
-  status: MyString
-  payload: 
-  error_message: MyText
-  processed_at: 2026-11-25 18:26:34
+completed_import:
+  healthcare_facility: hospital_one
+  filename: "completed_measurements.json"
+  checksum: <%= "b" * 64 %>
+  status: completed
+  payload:
+    facility_code: "HOSP-TEST-001"
+    measurements:
+      - patient_id: "PAT-TEST-001"
+        heart_rate: 78
+        temperature: 37.2
+        oxygen_saturation: 98
+  processed_at: "2026-01-01 10:00:00"
+
+failed_import:
+  healthcare_facility: hospital_two
+  filename: "invalid_measurements.json"
+  checksum: <%= "c" * 64 %>
+  status: failed
+  error_message: "Invalid JSON format"
