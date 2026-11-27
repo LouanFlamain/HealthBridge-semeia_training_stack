@@ -3,6 +3,15 @@ module Api
     class ImportsController < BaseController
       before_action :set_file_import, only: [ :show ]
 
+      MAX_FILE_SIZE = 1.megabytes
+
+      rescue_from Imports::Register::InvalidPayload,
+        Imports::Register::UnknownFacility,
+        with: :invalid_import
+
+      rescue_from Imports::Register::InactiveFacility,
+        with: :inactive_facility
+
       def index
         imports = FileImport.includes(:healthcare_facility).order(created_at: :desc, id: :desc)
 
@@ -34,13 +43,32 @@ module Api
         render json: serialize_imports(@file_import), status: :ok
       end
 
+      def create
+        file = params.expect(:file)
+
+        unless file.is_a?(ActionDispatch::Http::UploadedFile)
+          return render json: { error: "A file is required" }, status: :bad_request
+        end
+
+        if file.size > MAX_FILE_SIZE
+          return render json: { error: "File is too large" }, status: 413
+        end
+
+        file_import = Imports::Register.new(
+          filename: file.original_filename,
+          content: file.read
+        ).call
+
+        render json: serialize_imports(file_import), status: :ok
+      end
+
       private
       def set_file_import
         @file_import = FileImport.find(params[:id])
       end
 
-      def serialize_imports(resource)
-        resource.as_json(
+      def serialize_imports(ressource)
+        ressource.as_json(
           only: [
             :id,
             :healthcare_facility_id,
@@ -55,6 +83,16 @@ module Api
             }
           }
         )
+      end
+
+      def invalid_import(error)
+        render json: { error: error.message },
+          status: :unprocessable_content
+      end
+
+      def inactive_facility(error)
+        render json: { error: error.message },
+          status: :conflict
       end
     end
   end

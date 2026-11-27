@@ -1,4 +1,5 @@
 require "test_helper"
+require "tempfile"
 
 class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   setup do
@@ -48,6 +49,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # index
   test "should filter imports by status" do
     get api_v1_imports_index_url,
       params: { status: "failed" }
@@ -193,5 +195,175 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     body = JSON.parse(response.body)
 
     assert_equal "Ressource not found", body["error"]
+  end
+
+  # create
+  test "should register an uploaded JSON file" do
+    file = fixture_file_upload(
+      "measurements.json",
+      "application/json"
+    )
+
+    assert_difference "FileImport.count", 1 do
+      post api_v1_imports_create_url,
+        params: { file: file }
+
+      assert_response :ok
+    end
+
+    body = JSON.parse(response.body)
+
+    assert_equal "measurements.json", body["filename"]
+    assert_equal "pending", body["status"]
+
+    assert_equal @facility.id,
+      body["healthcare_facility_id"]
+
+    file_import = FileImport.find(body["id"])
+
+    assert_equal "measurements.json", file_import.filename
+    assert_equal "pending", file_import.status
+
+    assert_equal @facility.id,
+      file_import.healthcare_facility_id
+
+    assert_equal JSON.parse(file_fixture("measurements.json").read),
+      file_import.payload
+  end
+
+  test "should not register the same uploaded file twice" do
+    post api_v1_imports_create_url,
+      params: {
+        file: fixture_file_upload(
+          "measurements.json",
+          "application/json"
+        )
+      }
+
+    assert_response :ok
+
+    first_body = JSON.parse(response.body)
+
+    assert_no_difference "FileImport.count" do
+      post api_v1_imports_create_url,
+        params: {
+          file: fixture_file_upload(
+            "measurements.json",
+            "application/json"
+          )
+        }
+
+      assert_response :ok
+    end
+
+    second_body = JSON.parse(response.body)
+
+    assert_equal first_body["id"], second_body["id"]
+  end
+
+  test "should reject a request without a file" do
+    assert_no_difference "FileImport.count" do
+      post api_v1_imports_create_url,
+        params: {}
+
+      assert_response :bad_request
+    end
+
+    body = JSON.parse(response.body)
+
+    assert_equal "Invalid request parameters",
+      body["error"]
+  end
+
+  test "should reject a non-file parameter" do
+    assert_no_difference "FileImport.count" do
+      post api_v1_imports_create_url,
+        params: { file: "hello" },
+        as: :json
+
+      assert_response :bad_request
+    end
+
+    body = JSON.parse(response.body)
+
+    assert_equal "A file is required", body["error"]
+  end
+
+  test "should reject an uploaded file with invalid JSON" do
+    file = fixture_file_upload(
+      "invalid.json",
+      "application/json"
+    )
+
+    assert_no_difference "FileImport.count" do
+      post api_v1_imports_create_url,
+        params: { file: file }
+
+      assert_response :unprocessable_content
+    end
+
+    body = JSON.parse(response.body)
+
+    assert_equal "Invalid JSON format", body["error"]
+  end
+
+  test "should reject an oversized file" do
+    Tempfile.create([ "oversized", ".json" ]) do |temp_file|
+      temp_file.write("a" * (1.megabytes + 1))
+
+      file = Rack::Test::UploadedFile.new(
+        temp_file.path,
+        "application/json"
+      )
+
+      assert_no_difference "FileImport.count" do
+        post api_v1_imports_create_url,
+          params: { file: file }
+
+        assert_response 413
+      end
+
+      body = JSON.parse(response.body)
+
+      assert_equal "File is too large", body["error"]
+    end
+  end
+
+  test "should reject a file from an unknown facility" do
+    file = fixture_file_upload(
+      "unknown_facility.json",
+      "application/json"
+    )
+
+    assert_no_difference "FileImport.count" do
+      post api_v1_imports_create_url,
+        params: { file: file }
+
+      assert_response :unprocessable_content
+    end
+
+    body = JSON.parse(response.body)
+
+    assert_equal "Healthcare facility not found",
+      body["error"]
+  end
+
+  test "should reject a file from an inactive facility" do
+    file = fixture_file_upload(
+      "inactive_facility.json",
+      "application/json"
+    )
+
+    assert_no_difference "FileImport.count" do
+      post api_v1_imports_create_url,
+        params: { file: file }
+
+      assert_response :conflict
+    end
+
+    body = JSON.parse(response.body)
+
+    assert_equal "Healthcare facility is inactive",
+      body["error"]
   end
 end

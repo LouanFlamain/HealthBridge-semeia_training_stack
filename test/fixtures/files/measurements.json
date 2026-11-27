@@ -1,0 +1,11 @@
+{
+  "facility_code": "HOSP-TEST-001",
+  "measurements": [
+    {
+      "patient_id": "PAT-UPLOAD-001",
+      "heart_rate": 82,
+      "temperature": 37.1,
+      "oxygen_saturation": 99
+    }
+  ]
+}

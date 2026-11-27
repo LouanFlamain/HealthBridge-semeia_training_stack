@@ -23,6 +23,7 @@ Rails.application.routes.draw do
       # imports
       get "imports", to: "imports#index", as: :imports_index
       get "imports/:id", to: "imports#show", as: :imports_show
+      post "imports", to: "imports#create", as: :imports_create
     end
   end
 end
