@@ -1,5 +1,7 @@
 class FileImport < ApplicationRecord
   belongs_to :healthcare_facility
+  has_many :measurements, dependent: :restrict_with_error
+
 
   enum :status, {
     pending: "pending",

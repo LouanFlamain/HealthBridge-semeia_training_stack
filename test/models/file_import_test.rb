@@ -105,4 +105,30 @@ class FileImportTest < ActiveSupport::TestCase
     assert @file_import.persisted?
     assert_equal @facility.id, @file_import.reload.healthcare_facility_id
   end
+
+  test "should have many measurements" do
+    file_import = file_imports(:completed_import)
+
+    assert_includes file_import.measurements,
+      measurements(:measurement_one)
+  end
+
+  test "should restrict deletion when measurements exist" do
+    file_import = file_imports(:completed_import)
+
+    assert_no_difference("FileImport.count") do
+      assert_not file_import.destroy
+    end
+
+    assert file_import.errors[:base].present?
+    assert FileImport.exists?(file_import.id)
+  end
+
+  test "should allow deletion when no measurements exist" do
+    file_import = file_imports(:pending_import)
+
+    assert_difference("FileImport.count", -1) do
+      file_import.destroy!
+    end
+  end
 end

@@ -1,0 +1,7 @@
+measurement_one:
+  file_import: completed_import
+  source_row: 1
+  patient_identifier: PAT-TEST-001
+  heart_rate: 78
+  temperature: 37.2
+  oxygen_saturation: 98
