@@ -1,5 +1,6 @@
 require "test_helper"
 require "tempfile"
+include ActiveJob::TestHelper
 
 class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   setup do
@@ -365,5 +366,43 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal "Healthcare facility is inactive",
       body["error"]
+  end
+
+  test "should enqueue an import processing job after upload" do
+    file = fixture_file_upload(
+      "measurements.json",
+      "application/json"
+    )
+
+    assert_enqueued_jobs(1, only: ProcessImportJob) do
+      post api_v1_imports_create_url,
+        params: { file: file }
+    end
+
+    assert_response :ok
+
+    response_body = JSON.parse(response.body)
+
+    assert_enqueued_with(
+      job: ProcessImportJob,
+      args: [ response_body["id"] ],
+      queue: "imports"
+    )
+
+    assert FileImport.find(response_body["id"]).pending?
+  end
+
+  test "should not enqueue a job for invalid JSON" do
+    file = fixture_file_upload(
+      "invalid.json",
+      "application/json"
+    )
+
+    assert_no_enqueued_jobs(only: ProcessImportJob) do
+      post api_v1_imports_create_url,
+        params: { file: file }
+    end
+
+    assert_response :unprocessable_content
   end
 end

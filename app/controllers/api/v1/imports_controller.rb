@@ -12,6 +12,9 @@ module Api
       rescue_from Imports::Register::InactiveFacility,
         with: :inactive_facility
 
+      rescue_from Imports::Enqueue::Unavailable,
+        with: :queue_unvailable
+
       def index
         imports = FileImport.includes(:healthcare_facility).order(created_at: :desc, id: :desc)
 
@@ -59,6 +62,8 @@ module Api
           content: file.read
         ).call
 
+        Imports::Enqueue.new(file_import: file_import).call
+
         render json: serialize_imports(file_import), status: :ok
       end
 
@@ -93,6 +98,12 @@ module Api
       def inactive_facility(error)
         render json: { error: error.message },
           status: :conflict
+      end
+
+      def queue_unavailable(error)
+        render json: {
+          error: error.message
+        }, status: :service_unavailable
       end
     end
   end
