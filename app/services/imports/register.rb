@@ -8,10 +8,13 @@ module Imports
     end
     class InactiveFacility < StandardError
     end
+    class FacilityMismatch < InvalidPayload
+    end
 
-    def initialize(filename:, content:)
+    def initialize(filename:, content:, expected_sftp_username: nil)
       @filename = filename
       @content = content
+      @expected_sftp_username = expected_sftp_username
     end
 
   def call
@@ -21,6 +24,12 @@ module Imports
     checksum = Digest::SHA256.hexdigest(@content)
 
     facility.with_lock do
+      if @expected_sftp_username &&
+      facility.sftp_username != @expected_sftp_username
+      raise FacilityMismatch,
+      "Facility does not match SFTP sender"
+      end
+
       unless facility.active?
         raise InactiveFacility, "Healthcare facility is inactive"
       end
