@@ -1,0 +1,30 @@
+Port 22
+
+HostKey /etc/ssh/host_keys/ssh_host_ed25519_key
+
+PermitRootLogin no
+
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+
+UsePAM yes
+PermitEmptyPasswords no
+StrictModes yes
+
+AuthorizedKeysFile /etc/ssh/authorized_keys/%u
+
+AllowGroups sftp_users
+
+DisableForwarding yes
+PermitTTY no
+X11Forwarding no
+
+LogLevel VERBOSE
+
+Subsystem sftp internal-sftp
+
+Match Group sftp_users
+    ChrootDirectory /srv/sftp/%u
+    ForceCommand internal-sftp -d /incoming -u 0077

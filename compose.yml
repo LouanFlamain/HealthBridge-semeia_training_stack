@@ -43,6 +43,29 @@ services:
       timeout: 3s
       retries: 5
 
+  sftp:
+    build:
+      context: ./docker/sftp
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:2222:22"
+
+    volumes:
+      - sftp_data:/srv/sftp
+      - sftp_host_keys:/etc/ssh/host_keys
+      - ./docker/sftp/keys:/run/sftp-keys:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/sbin/sshd -t && kill -0 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   postgres_data:
   redis_data:
+  sftp_data:
+  sftp_host_keys:
