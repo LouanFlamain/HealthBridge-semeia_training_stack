@@ -70,3 +70,5 @@ gem "sidekiq", "~> 8.0"
 group :development, :test do
   gem "dotenv-rails"
 end
+
+gem "sidekiq-cron", "~> 2.4"

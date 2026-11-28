@@ -1,7 +1,7 @@
 module Api
   module V1
     class ImportsController < BaseController
-      before_action :set_file_import, only: [ :show ]
+      before_action :set_file_import, only: [ :show, :retry_import ]
 
       MAX_FILE_SIZE = 1.megabytes
 
@@ -14,6 +14,9 @@ module Api
 
       rescue_from Imports::Enqueue::Unavailable,
         with: :queue_unvailable
+
+      rescue_from Imports::Retry::InvalidStatus,
+        with: :invalid_retry_status
 
       def index
         imports = FileImport.includes(:healthcare_facility).order(created_at: :desc, id: :desc)
@@ -67,6 +70,15 @@ module Api
         render json: serialize_imports(file_import), status: :ok
       end
 
+      def retry_import
+        file_import = Imports::Retry.new(
+          file_import: @file_import
+        ).call
+
+        render json: serialize_imports(file_import),
+          status: :accepted
+      end
+
       private
       def set_file_import
         @file_import = FileImport.find(params[:id])
@@ -104,6 +116,12 @@ module Api
         render json: {
           error: error.message
         }, status: :service_unavailable
+      end
+
+      def invalid_retry_status(error)
+        render json: {
+          error: error.message
+        }, status: :conflict
       end
     end
   end

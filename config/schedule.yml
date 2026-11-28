@@ -1,0 +1,6 @@
+reconcile_pending_imports:
+  cron: "*/15 * * * *"
+  class: "ReconcilePendingImportsJob"
+  queue: default
+  active_job: true
+  description: "Recover stale pending file imports"

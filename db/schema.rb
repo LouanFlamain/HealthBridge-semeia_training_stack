@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_27_162206) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_150618) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,9 +24,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_27_162206) do
     t.datetime "processed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "last_enqueued_at"
+    t.integer "reconciliation_attempts", default: 0, null: false
     t.index ["healthcare_facility_id", "checksum"], name: "index_file_imports_on_healthcare_facility_id_and_checksum", unique: true
     t.index ["healthcare_facility_id"], name: "index_file_imports_on_healthcare_facility_id"
     t.index ["status"], name: "index_file_imports_on_status"
+    t.check_constraint "reconciliation_attempts >= 0", name: "file_imports_reconciliation_attempts_positive"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'processing'::character varying::text, 'completed'::character varying::text, 'failed'::character varying::text])", name: "file_imports_valid_status"
   end
 

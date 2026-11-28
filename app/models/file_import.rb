@@ -12,4 +12,9 @@ class FileImport < ApplicationRecord
 
   validates :filename, presence: true
   validates :checksum, presence: true, format: { with: /\A[0-9a-f]{64}\z/ }, uniqueness: { scope: :healthcare_facility_id }
+  validates :reconciliation_attempts,
+  numericality: {
+    only_integer: true,
+    greater_than_or_equal_to: 0
+  }
 end

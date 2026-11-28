@@ -1,4 +1,5 @@
 require "sidekiq/web"
+require "sidekiq/cron/web"
 
 Rails.application.routes.draw do
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
@@ -33,6 +34,7 @@ Rails.application.routes.draw do
       get "imports", to: "imports#index", as: :imports_index
       get "imports/:id", to: "imports#show", as: :imports_show
       post "imports", to: "imports#create", as: :imports_create
+      post "imports/:id/retry", to: "imports#retry_import", as: :imports_retry
     end
   end
 end

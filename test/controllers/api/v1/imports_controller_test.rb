@@ -405,4 +405,69 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_content
   end
+
+  test "should retry a failed import" do
+    file_import = file_imports(:failed_import)
+
+    assert_enqueued_with(
+      job: ProcessImportJob,
+      args: [ file_import.id ],
+      queue: "imports"
+    ) do
+      post api_v1_imports_retry_url(id: file_import.id)
+    end
+
+    assert_response :accepted
+
+    file_import.reload
+
+    assert file_import.pending?
+    assert_nil file_import.error_message
+    assert_nil file_import.processed_at
+    assert_not_nil file_import.last_enqueued_at
+    assert_equal 0, file_import.reconciliation_attempts
+  end
+
+  test "should retry a pending import" do
+    file_import = file_imports(:pending_import)
+
+    assert_enqueued_with(
+      job: ProcessImportJob,
+      args: [ file_import.id ]
+    ) do
+      post api_v1_imports_retry_url(id: file_import.id)
+    end
+
+    assert_response :accepted
+  end
+
+  test "should not retry a completed import" do
+    file_import = file_imports(:completed_import)
+
+    assert_no_enqueued_jobs(only: ProcessImportJob) do
+      post api_v1_imports_retry_url(id: file_import.id)
+    end
+
+    assert_response :conflict
+    assert file_import.reload.completed?
+  end
+
+  test "should not retry a processing import" do
+    file_import = file_imports(:pending_import)
+    file_import.update!(status: :processing)
+
+    assert_no_enqueued_jobs(only: ProcessImportJob) do
+      post api_v1_imports_retry_url(id: file_import.id)
+    end
+
+    assert_response :conflict
+  end
+
+  test "should return not found when retrying an unknown import" do
+    nonexistent_id = FileImport.maximum(:id) + 1
+
+    post api_v1_imports_retry_url(id: nonexistent_id)
+
+    assert_response :not_found
+  end
 end
