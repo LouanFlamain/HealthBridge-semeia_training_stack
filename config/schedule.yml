@@ -4,3 +4,10 @@ reconcile_pending_imports:
   queue: default
   active_job: true
   description: "Recover stale pending file imports"
+
+collect_sftp_files:
+  cron: "* * * * *"
+  class: "CollectSftpFilesJob"
+  queue: sftp
+  active_job: true
+  description: "Collect files from SFTP facilities"
