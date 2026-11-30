@@ -1,3 +1,30 @@
+x-rails-common: &rails-common
+  image: healthbridge:dev
+
+  build:
+    context: ./docker/rails
+    dockerfile: Dockerfile
+    target: development
+
+  restart: unless-stopped
+
+  environment: &rails-environment
+    RAILS_ENV: development
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_USER: ${DB_USER}
+    DB_PASSWORD: ${DB_PASSWORD}
+    REDIS_URL: redis://redis:6379/0
+
+  volumes:
+    - .:/rails
+
+  depends_on: &rails-dependencies
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
   db:
     image: postgres:18.7
@@ -23,8 +50,10 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
+
     ports:
-      - 127.0.0.1:6379:6379
+      - "127.0.0.1:6379:6379"
+
     command:
       - redis-server
       - --appendonly
@@ -35,8 +64,10 @@ services:
       - 128mb
       - --maxmemory-policy
       - noeviction
+
     volumes:
       - redis_data:/data
+
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -63,6 +94,71 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  web:
+    <<: *rails-common
+
+    command:
+      - bin/rails
+      - server
+      - -b
+      - 0.0.0.0
+
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  worker:
+    <<: *rails-common
+
+    command:
+      - bundle
+      - exec
+      - sidekiq
+      - -C
+      - config/sidekiq.yml
+
+    stop_grace_period: 35s
+
+  collector:
+    <<: *rails-common
+
+    user: "0:0"
+
+    cap_drop:
+      - ALL
+
+    cap_add:
+      - DAC_OVERRIDE
+
+    security_opt:
+      - no-new-privileges:true
+
+    command:
+      - bundle
+      - exec
+      - sidekiq
+      - -C
+      - config/sidekiq_collector.yml
+
+    environment:
+      <<: *rails-environment
+      SFTP_ROOT: /srv/sftp
+      SFTP_USERNAMES: hospital_001,hospital_002
+
+    volumes:
+      - .:/rails:ro
+      - sftp_data:/srv/sftp
+
+    tmpfs:
+      - /rails/tmp
+      - /rails/log
+
+    depends_on:
+      <<: *rails-dependencies
+      sftp:
+        condition: service_healthy
+
+    stop_grace_period: 35s
 
 volumes:
   postgres_data:
