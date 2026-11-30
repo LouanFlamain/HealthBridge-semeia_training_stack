@@ -45,6 +45,13 @@
             active: current_page?(root_path)
           ) %>
 
+        <%= link_to "Facilities",
+          facilities_path,
+          class: class_names(
+            "nav-link",
+            active: controller_name == "facilities"
+          ) %>
+
         <%= link_to "Imports",
           imports_path,
           class: class_names(

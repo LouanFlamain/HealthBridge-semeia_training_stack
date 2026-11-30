@@ -1,0 +1,69 @@
+<div class="page-header">
+  <div>
+    <h1>Healthcare facilities</h1>
+    <p>Manage registered healthcare facilities.</p>
+  </div>
+
+  <%= link_to "+ Add facility",
+    new_facility_path,
+    class: "button" %>
+</div>
+
+<section>
+  <h2>Registered facilities</h2>
+
+  <% if @facilities.any? %>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Code</th>
+            <th>SFTP username</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <% @facilities.each do |facility| %>
+            <tr data-facility-id="<%= facility.id %>">
+              <td><%= facility.id %></td>
+              <td><%= facility.name %></td>
+              <td><%= facility.code %></td>
+
+              <td>
+                <code><%= facility.sftp_username %></code>
+              </td>
+
+              <td>
+                <% if facility.active? %>
+                  <span class="status status--completed">
+                    Active
+                  </span>
+                <% else %>
+                  <span class="status status--inactive">
+                    Inactive
+                  </span>
+                <% end %>
+              </td>
+
+              <td>
+                <div class="table-actions">
+                  <%= link_to "Imports",
+                    imports_path(facility_id: facility.id) %>
+
+                  <%= link_to "Edit",
+                    edit_facility_path(facility) %>
+                </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p>No healthcare facilities registered.</p>
+  <% end %>
+</section>

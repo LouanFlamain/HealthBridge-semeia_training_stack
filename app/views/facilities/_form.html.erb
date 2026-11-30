@@ -1,0 +1,61 @@
+<% if facility.errors.any? %>
+  <div class="form-errors">
+    <h3>Unable to save facility</h3>
+
+    <ul>
+      <% facility.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
+<%= form_with model: facility,
+  url: (facility.persisted? ?
+    facility_path(facility) : facilities_path),
+  class: "resource-form" do |form| %>
+
+  <div class="form-field">
+    <%= form.label :name, "Facility name" %>
+
+    <%= form.text_field :name,
+      required: true,
+      placeholder: "Hospital Paris" %>
+  </div>
+
+  <div class="form-field">
+    <%= form.label :code, "Facility code" %>
+
+    <%= form.text_field :code,
+      required: true,
+      placeholder: "HOSP-004" %>
+  </div>
+
+  <div class="form-field">
+    <%= form.label :sftp_username, "SFTP username" %>
+
+    <%= form.text_field :sftp_username,
+      required: true,
+      placeholder: "hospital_004" %>
+
+    <small>
+      The corresponding SFTP account must be provisioned
+      separately.
+    </small>
+  </div>
+
+  <div class="checkbox-field">
+    <%= form.check_box :active %>
+    <%= form.label :active, "Active facility" %>
+  </div>
+
+  <div class="page-actions">
+    <%= form.submit(
+      facility.persisted? ? "Save changes" : "Create facility"
+    ) %>
+
+    <%= link_to "Cancel",
+      facilities_path,
+      class: "button button--secondary" %>
+  </div>
+<% end %>

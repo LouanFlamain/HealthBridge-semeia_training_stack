@@ -756,3 +756,91 @@ input[type="file"]::file-selector-button {
     padding: 24px 12px;
   }
 }
+
+/* =========================================
+   Resource forms
+   ========================================= */
+
+.resource-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 650px;
+  gap: 20px;
+}
+
+.resource-form > div {
+  flex: initial;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.resource-form > .checkbox-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.checkbox-field input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.resource-form > .page-actions {
+  flex-direction: row;
+  align-items: center;
+}
+
+/* =========================================
+   Validation errors
+   ========================================= */
+
+.form-errors {
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff1f2;
+  color: var(--danger);
+}
+
+.form-errors ul {
+  margin-bottom: 0;
+}
+
+.field_with_errors input {
+  width: 100%;
+  border-color: var(--danger);
+}
+
+.field_with_errors label {
+  color: var(--danger);
+}
+
+/* =========================================
+   Facilities
+   ========================================= */
+
+.status--inactive {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
