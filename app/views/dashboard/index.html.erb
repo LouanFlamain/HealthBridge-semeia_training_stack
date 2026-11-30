@@ -1,6 +1,13 @@
-<h1>HealthBridge Dashboard</h1>
+<div class="page-header">
+  <div>
+    <h1>HealthBridge Dashboard</h1>
+    <p>Healthcare data ingestion platform</p>
+  </div>
 
-<p>Healthcare data ingestion platform</p>
+  <%= link_to "+ Upload file",
+    new_import_path,
+    class: "button" %>
+</div>
 
 <section class="stats-grid">
   <article class="stat-card stat-card--info">

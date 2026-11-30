@@ -1,0 +1,54 @@
+<div class="page-header">
+  <div>
+    <h1>Upload a file</h1>
+    <p>Register and process a healthcare data file.</p>
+  </div>
+
+  <%= link_to "Back to imports",
+    imports_path,
+    class: "button button--secondary" %>
+</div>
+
+<section>
+  <h2>File information</h2>
+
+  <%= form_with url: imports_path,
+    method: :post,
+    multipart: true,
+    class: "upload-form" do |form| %>
+
+    <div class="upload-zone">
+      <%= form.label :file, "Select a JSON file" %>
+
+      <%= form.file_field :file,
+        accept: ".json,application/json",
+        required: true %>
+
+      <small>
+        Supported format: JSON. Maximum file size: 1 MiB.
+      </small>
+    </div>
+
+    <%= form.submit "Upload and process" %>
+  <% end %>
+</section>
+
+<section>
+  <h2>Expected file format</h2>
+
+  <p>
+    The facility code must match an active healthcare facility.
+  </p>
+
+  <pre class="code-block">{
+  "facility_code": "HOSP-001",
+  "measurements": [
+    {
+      "patient_id": "PAT-001",
+      "heart_rate": 78,
+      "temperature": 37.2,
+      "oxygen_saturation": 98
+    }
+  ]
+}</pre>
+</section>

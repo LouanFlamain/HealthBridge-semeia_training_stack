@@ -651,3 +651,108 @@ code {
     transition: none !important;
   }
 }
+
+/* =========================================
+   Page headers
+   ========================================= */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.page-header p {
+  margin-bottom: 0;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.page-actions form {
+  margin: 0;
+}
+
+/* =========================================
+   File upload
+   ========================================= */
+
+.upload-form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.upload-form > .upload-zone {
+  display: flex;
+  flex: initial;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 40px 24px;
+  border: 2px dashed #cbd5e1;
+  border-radius: var(--radius);
+  background: #f8fafc;
+  text-align: center;
+  transition: border-color 150ms;
+}
+
+.upload-zone:hover {
+  border-color: var(--primary);
+}
+
+.upload-zone input[type="file"] {
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.upload-zone small {
+  color: var(--text-muted);
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--primary);
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* =========================================
+   Code examples
+   ========================================= */
+
+.code-block {
+  margin: 16px 0 0;
+  padding: 20px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: #111d30;
+  color: #e2e8f0;
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .upload-form > .upload-zone {
+    padding: 24px 12px;
+  }
+}

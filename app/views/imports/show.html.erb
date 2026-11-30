@@ -1,8 +1,27 @@
-<%= link_to "Back to imports",
-  imports_path,
-  class: "button button--secondary" %>
+<div class="page-header">
+  <div>
+    <h1>Import #<%= @file_import.id %></h1>
+    <p><%= @file_import.filename %></p>
+  </div>
 
-<h1>Import #<%= @file_import.id %></h1>
+  <div class="page-actions">
+    <%= link_to "Back to imports",
+      imports_path,
+      class: "button button--secondary" %>
+
+    <% if @file_import.failed? || @file_import.pending? %>
+      <%= button_to "Retry import",
+        retry_import_path(@file_import),
+        method: :post,
+        class: "button",
+        form: {
+          data: {
+            turbo_confirm: "Retry this import?"
+          }
+        } %>
+    <% end %>
+  </div>
+</div>
 
 <section>
   <h2>Import information</h2>
