@@ -1,9 +1,10 @@
 x-rails-common: &rails-common
   image: healthbridge:dev
+  pull_policy: never
 
   build:
-    context: ./docker/rails
-    dockerfile: Dockerfile
+    context: .
+    dockerfile: ./docker/rails/Dockerfile
     target: development
 
   restart: unless-stopped
