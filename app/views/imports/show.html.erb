@@ -1,0 +1,80 @@
+<%= link_to "Back to imports",
+  imports_path,
+  class: "button button--secondary" %>
+
+<h1>Import #<%= @file_import.id %></h1>
+
+<section>
+  <h2>Import information</h2>
+
+  <dl>
+    <dt>Filename</dt>
+    <dd><%= @file_import.filename %></dd>
+
+    <dt>Facility</dt>
+    <dd><%= @file_import.healthcare_facility.name %></dd>
+
+    <dt>Status</dt>
+    <dd>
+      <span class="status status--<%= @file_import.status %>">
+        <%= @file_import.status %>
+      </span>
+    </dd>
+
+    <dt>Checksum</dt>
+    <dd><code><%= @file_import.checksum %></code></dd>
+
+    <dt>Received at</dt>
+    <dd><%= @file_import.created_at %></dd>
+
+    <dt>Last enqueued at</dt>
+    <dd><%= @file_import.last_enqueued_at || "Never" %></dd>
+
+    <dt>Processed at</dt>
+    <dd><%= @file_import.processed_at || "Not processed" %></dd>
+
+    <dt>Reconciliation attempts</dt>
+    <dd><%= @file_import.reconciliation_attempts %></dd>
+  </dl>
+</section>
+
+<% if @file_import.error_message.present? %>
+  <section class="error-message">
+    <h2>Processing error</h2>
+    <p><%= @file_import.error_message %></p>
+  </section>
+<% end %>
+
+<section>
+  <h2>Measurements</h2>
+
+  <% if @measurements.any? %>
+    <p>Showing up to 100 measurements.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Source row</th>
+          <th>Patient identifier</th>
+          <th>Heart rate</th>
+          <th>Temperature</th>
+          <th>Oxygen saturation</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% @measurements.each do |measurement| %>
+          <tr>
+            <td><%= measurement.source_row %></td>
+            <td><%= measurement.patient_identifier %></td>
+            <td><%= measurement.heart_rate %> bpm</td>
+            <td><%= measurement.temperature %> °C</td>
+            <td><%= measurement.oxygen_saturation %> %</td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p>No measurements available.</p>
+  <% end %>
+</section>

@@ -37,4 +37,8 @@ Rails.application.routes.draw do
       post "imports/:id/retry", to: "imports#retry_import", as: :imports_retry
     end
   end
+
+  # views
+  root "dashboard#index"
+  resources :imports, only: [ :index, :show ]
 end

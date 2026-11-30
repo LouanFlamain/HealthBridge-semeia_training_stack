@@ -1,0 +1,47 @@
+<h1>File imports</h1>
+
+<%= link_to "Back to dashboard", root_path, class: "button button--secondary" %>
+
+<section>
+  <h2>Filters</h2>
+
+  <%= form_with url: imports_path, method: :get do %>
+    <div>
+      <%= label_tag :status, "Status" %>
+
+      <%= select_tag :status,
+        options_for_select(
+          FileImport.statuses.keys,
+          params[:status]
+        ),
+        include_blank: "All status" %>
+    </div>
+
+    <div>
+      <%= label_tag :facility_id, "Facility" %>
+
+      <%= select_tag :facility_id,
+        options_from_collection_for_select(
+          @facilities,
+          :id,
+          :name,
+          params[:facility_id]
+        ),
+        include_blank: "All facilities" %>
+    </div>
+
+    <%= submit_tag "Filter" %>
+
+    <%= link_to "Reset filters",
+    imports_path,
+    class: "button button--secondary" %>
+  <% end %>
+</section>
+
+<section>
+  <h2>Import history</h2>
+
+  <p>Showing up to 100 imports.</p>
+
+  <%= render "imports/table", imports: @imports %>
+</section>

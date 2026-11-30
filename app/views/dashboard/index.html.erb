@@ -1,0 +1,51 @@
+<h1>HealthBridge Dashboard</h1>
+
+<p>Healthcare data ingestion platform</p>
+
+<section class="stats-grid">
+  <article class="stat-card stat-card--info">
+    <h2>Active facilities</h2>
+    <strong><%= @active_facilities_count %></strong>
+  </article>
+
+  <article class="stat-card">
+    <h2>Total imports</h2>
+    <strong><%= @total_imports_count %></strong>
+  </article>
+
+  <article class="stat-card stat-card--success">
+    <h2>Completed imports</h2>
+    <strong>
+      <%= @imports_by_status.fetch("completed", 0) %>
+    </strong>
+  </article>
+
+  <article class="stat-card stat-card--warning">
+    <h2>Pending imports</h2>
+    <strong>
+      <%= @imports_by_status.fetch("pending", 0) %>
+    </strong>
+  </article>
+
+  <article class="stat-card stat-card--danger">
+    <h2>Failed imports</h2>
+    <strong>
+      <%= @imports_by_status.fetch("failed", 0) %>
+    </strong>
+  </article>
+
+  <article class="stat-card stat-card--info">
+    <h2>Total measurements</h2>
+    <strong><%= @measurements_count %></strong>
+  </article>
+</section>
+
+<section>
+  <h2>Recent imports</h2>
+
+  <%= link_to "View all imports",
+    imports_path,
+    class: "button button--secondary" %>
+
+  <%= render "imports/table", imports: @recent_imports %>
+</section>

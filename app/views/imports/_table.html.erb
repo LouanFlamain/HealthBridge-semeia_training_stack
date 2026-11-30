@@ -1,0 +1,43 @@
+<% if imports.any? %>
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Filename</th>
+          <th>Facility</th>
+          <th>Status</th>
+          <th>Received at</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% imports.each do |file_import| %>
+          <tr data-import-id="<%= file_import.id %>">
+            <td><%= file_import.id %></td>
+            <td><%= file_import.filename %></td>
+            <td><%= file_import.healthcare_facility.code %></td>
+
+            <td>
+              <span class="status status--<%= file_import.status %>">
+                <%= file_import.status %>
+              </span>
+            </td>
+
+            <td>
+              <%= file_import.created_at.strftime("%d/%m/%Y %H:%M") %>
+            </td>
+
+            <td>
+              <%= link_to "Details",
+                import_path(file_import) %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p>No imports found.</p>
+<% end %>
