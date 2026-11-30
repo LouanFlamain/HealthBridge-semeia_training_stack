@@ -13,7 +13,7 @@ module Api
         with: :inactive_facility
 
       rescue_from Imports::Enqueue::Unavailable,
-        with: :queue_unvailable
+        with: :queue_unavailable
 
       rescue_from Imports::Retry::InvalidStatus,
         with: :invalid_retry_status
