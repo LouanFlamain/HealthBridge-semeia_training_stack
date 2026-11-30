@@ -47,10 +47,13 @@ Rails.application.routes.draw do
     as: :retry_import
 
   resources :facilities, only: [
-  :index,
-  :new,
-  :create,
-  :edit,
-  :update
-]
+    :index,
+    :new,
+    :create,
+    :edit,
+    :update
+  ]
+
+  get "health/live", to: "health#live"
+  get "health/ready", to: "health#ready"
 end

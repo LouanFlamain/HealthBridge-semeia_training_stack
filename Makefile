@@ -174,3 +174,21 @@ sftp-files: ## List files stored on the SFTP server
 
 sftp-collect: ## Enqueue SFTP file collection
 	$(RAILS) runner 'CollectSftpFilesJob.perform_later'
+	
+# ==========================================
+# Healthchecks
+# ==========================================
+
+.PHONY: health health-live health-ready
+
+health: ## Check application health
+	$(MAKE) health-live
+	$(MAKE) health-ready
+
+health-live: ## Check application liveness
+	curl -fsS --max-time 10 http://localhost:3000/health/live
+	@printf "\n"
+
+health-ready: ## Check application readiness
+	curl -fsS --max-time 10 http://localhost:3000/health/ready
+	@printf "\n"
