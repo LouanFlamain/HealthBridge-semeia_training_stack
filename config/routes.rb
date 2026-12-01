@@ -35,6 +35,7 @@ Rails.application.routes.draw do
       get "imports/:id", to: "imports#show", as: :imports_show
       post "imports", to: "imports#create", as: :imports_create
       post "imports/:id/retry", to: "imports#retry_import", as: :imports_retry
+      get "statistics", to: "statistics#show"
     end
   end
 

@@ -1,13 +1,14 @@
 class DashboardController < ApplicationController
   def index
-    @active_facilities_count = HealthcareFacility
-      .where(active: true)
-      .count
+    statistics = Statistics::Overview.new.call
 
-    @imports_by_status = FileImport.group(:status).count
+    @active_facilities_count = statistics[:facilities][:active]
 
-    @total_imports_count = @imports_by_status.values.sum
-    @measurements_count = Measurement.count
+    @imports_by_status = statistics[:imports].stringify_keys
+
+    @total_imports_count = statistics[:imports][:total]
+
+    @measurements_count = statistics[:measurements][:total]
 
     @recent_imports = FileImport
       .includes(:healthcare_facility)
