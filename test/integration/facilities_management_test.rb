@@ -1,6 +1,9 @@
 require "test_helper"
 
 class FacilitiesManagementTest < ActionDispatch::IntegrationTest
+  setup do
+    sign_in_as(users(:one))
+  end
   test "should display facilities" do
     get facilities_path
 
@@ -12,7 +15,7 @@ class FacilitiesManagementTest < ActionDispatch::IntegrationTest
     get new_facility_path
 
     assert_response :success
-    assert_select "form", 1
+    assert_select "form.resource-form", 1
   end
 
   test "should create facility" do

@@ -844,3 +844,94 @@ input[type="file"]::file-selector-button {
   flex-wrap: wrap;
   gap: 12px;
 }
+
+/* =========================================
+   Authentication
+   ========================================= */
+
+.app-layout--guest {
+  display: block;
+}
+
+.app-layout--guest .page-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+.app-layout--guest .flash {
+  width: 100%;
+  max-width: 420px;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.auth-heading {
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.auth-heading .brand-icon {
+  margin: 0 auto 20px;
+  color: #ffffff;
+}
+
+.auth-card input[type="submit"] {
+  width: 100%;
+}
+
+/* =========================================
+   Sidebar account
+   ========================================= */
+
+.sidebar-footer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.sidebar-account {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.account-email {
+  color: #e2e8f0;
+  overflow-wrap: anywhere;
+}
+
+.logout-button {
+  width: 100%;
+  border-color: #475569;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 12px;
+}
+
+.logout-button:hover {
+  background: #334155;
+}
+
+.environment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .sidebar-footer {
+    display: flex;
+  }
+}

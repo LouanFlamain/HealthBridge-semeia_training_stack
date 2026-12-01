@@ -24,62 +24,83 @@
   </head>
 
 <body>
-  <div class="app-layout">
-    <aside class="sidebar">
-      <%= link_to root_path, class: "brand" do %>
-        <span class="brand-icon">H</span>
+  <div class="<%= class_names(
+    "app-layout",
+    "app-layout--guest": !authenticated?
+  ) %>">
+    <% if authenticated? %>
+      <aside class="sidebar">
+        <%= link_to root_path, class: "brand" do %>
+          <span class="brand-icon">H</span>
 
-        <div>
-          <strong>HealthBridge</strong>
-          <small>Data ingestion platform</small>
-        </div>
-      <% end %>
-
-      <nav class="navigation">
-        <span class="nav-label">Workspace</span>
-
-        <%= link_to "Dashboard",
-          root_path,
-          class: class_names(
-            "nav-link",
-            active: current_page?(root_path)
-          ) %>
-
-        <%= link_to "Facilities",
-          facilities_path,
-          class: class_names(
-            "nav-link",
-            active: controller_name == "facilities"
-          ) %>
-
-        <%= link_to "Imports",
-          imports_path,
-          class: class_names(
-            "nav-link",
-            active: controller_name == "imports"
-          ) %>
-
-        <% if Rails.env.development? %>
-          <span class="nav-label">Infrastructure</span>
-
-          <%= link_to "Sidekiq",
-            "/sidekiq",
-            class: "nav-link",
-            target: "_blank",
-            rel: "noopener noreferrer" %>
+          <div>
+            <strong>HealthBridge</strong>
+            <small>Data ingestion platform</small>
+          </div>
         <% end %>
-      </nav>
 
-      <footer class="sidebar-footer">
-        <span class="environment-dot"></span>
-        <%= Rails.env.capitalize %> environment
-      </footer>
-    </aside>
+        <nav class="navigation">
+          <span class="nav-label">Workspace</span>
+
+          <%= link_to "Dashboard",
+            root_path,
+            class: class_names(
+              "nav-link",
+              active: current_page?(root_path)
+            ) %>
+
+          <%= link_to "Facilities",
+            facilities_path,
+            class: class_names(
+              "nav-link",
+              active: controller_name == "facilities"
+            ) %>
+
+          <%= link_to "Imports",
+            imports_path,
+            class: class_names(
+              "nav-link",
+              active: controller_name == "imports"
+            ) %>
+
+          <% if Rails.env.development? %>
+            <span class="nav-label">Infrastructure</span>
+
+            <%= link_to "Sidekiq",
+              "/sidekiq",
+              class: "nav-link",
+              target: "_blank",
+              rel: "noopener noreferrer" %>
+          <% end %>
+        </nav>
+
+        <footer class="sidebar-footer">
+          <div class="sidebar-account">
+            <span class="account-email">
+              <%= Current.user.email_address %>
+            </span>
+
+            <%= button_to "Sign out",
+              session_path,
+              method: :delete,
+              class: "logout-button" %>
+          </div>
+
+          <div class="environment">
+            <span class="environment-dot"></span>
+            <%= Rails.env.capitalize %> environment
+          </div>
+        </footer>
+      </aside>
+    <% end %>
+    
 
     <main class="main-content">
-      <header class="topbar">
-        <span>HealthBridge / Workspace</span>
-      </header>
+      <% if authenticated? %>
+        <header class="topbar">
+          <span>HealthBridge / Workspace</span>
+        </header>
+      <% end %>
 
       <div class="page-content">
         <% flash.each do |type, message| %>

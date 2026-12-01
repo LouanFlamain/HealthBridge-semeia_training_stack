@@ -2,6 +2,10 @@ require "test_helper"
 
 class DashboardNavigationTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+
+  setup do
+    sign_in_as(users(:one))
+  end
   test "should display dashboard" do
     get root_path
 
