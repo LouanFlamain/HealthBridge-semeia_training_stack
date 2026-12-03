@@ -4,13 +4,17 @@ include ActiveJob::TestHelper
 
 class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   setup do
+    @api_token, token = ApiToken.issue!(name: "Test client")
+    @api_headers = {
+      "Authorization" => "Bearer #{token}"
+    }
     @facility = healthcare_facilities(:hospital_one)
     @file_import = file_imports(:pending_import)
   end
 
   # index
   test "should get all imports" do
-    get api_v1_imports_index_url
+    get api_v1_imports_index_url, headers: @api_headers
 
     assert_response :ok
 
@@ -20,7 +24,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should only expose public import attributes" do
-    get api_v1_imports_index_url
+    get api_v1_imports_index_url, headers: @api_headers
 
     assert_response :ok
 
@@ -53,7 +57,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   # index
   test "should filter imports by status" do
     get api_v1_imports_index_url,
-      params: { status: "failed" }
+      params: { status: "failed" },
+      headers: @api_headers
 
     assert_response :ok
 
@@ -70,7 +75,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
   test "should filter imports by facility" do
     get api_v1_imports_index_url,
-      params: { facility_id: @facility.id }
+      params: { facility_id: @facility.id },
+      headers: @api_headers
 
     assert_response :ok
 
@@ -90,7 +96,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
       params: {
         status: "pending",
         facility_id: @facility.id
-      }
+      },
+      headers: @api_headers
 
     assert_response :ok
 
@@ -102,7 +109,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
   test "should reject an invalid status filter" do
     get api_v1_imports_index_url,
-      params: { status: "unknown" }
+      params: { status: "unknown" },
+      headers: @api_headers
 
     assert_response :bad_request
 
@@ -113,7 +121,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
   test "should reject an invalid facility id filter" do
     get api_v1_imports_index_url,
-      params: { facility_id: "abc" }
+      params: { facility_id: "abc" },
+      headers: @api_headers
 
     assert_response :bad_request
 
@@ -124,7 +133,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
   test "should return an empty list without matching imports" do
     get api_v1_imports_index_url,
-      params: { status: "processing" }
+      params: { status: "processing" },
+      headers: @api_headers
 
     assert_response :ok
 
@@ -135,7 +145,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
   # show
   test "should get a file import by id" do
-    get api_v1_imports_show_url(@file_import.id)
+    get api_v1_imports_show_url(@file_import.id),
+    headers: @api_headers
 
     assert_response :ok
 
@@ -159,7 +170,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should only expose public import details" do
-    get api_v1_imports_show_url(@file_import.id)
+    get api_v1_imports_show_url(@file_import.id),
+    headers: @api_headers
 
     assert_response :ok
 
@@ -189,7 +201,8 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should return not found for an unknown import" do
-    get api_v1_imports_show_url(0)
+    get api_v1_imports_show_url(0),
+    headers: @api_headers
 
     assert_response :not_found
 
@@ -207,7 +220,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_difference "FileImport.count", 1 do
       post api_v1_imports_create_url,
-        params: { file: file }
+        params: { file: file }, headers: @api_headers
 
       assert_response :ok
     end
@@ -239,7 +252,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
           "measurements.json",
           "application/json"
         )
-      }
+      }, headers: @api_headers
 
     assert_response :ok
 
@@ -252,7 +265,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
             "measurements.json",
             "application/json"
           )
-        }
+        }, headers: @api_headers
 
       assert_response :ok
     end
@@ -265,7 +278,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   test "should reject a request without a file" do
     assert_no_difference "FileImport.count" do
       post api_v1_imports_create_url,
-        params: {}
+        params: {}, headers: @api_headers
 
       assert_response :bad_request
     end
@@ -280,6 +293,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     assert_no_difference "FileImport.count" do
       post api_v1_imports_create_url,
         params: { file: "hello" },
+        headers: @api_headers,
         as: :json
 
       assert_response :bad_request
@@ -298,7 +312,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "FileImport.count" do
       post api_v1_imports_create_url,
-        params: { file: file }
+        params: { file: file }, headers: @api_headers
 
       assert_response :unprocessable_content
     end
@@ -319,7 +333,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
       assert_no_difference "FileImport.count" do
         post api_v1_imports_create_url,
-          params: { file: file }
+          params: { file: file }, headers: @api_headers
 
         assert_response 413
       end
@@ -338,7 +352,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "FileImport.count" do
       post api_v1_imports_create_url,
-        params: { file: file }
+        params: { file: file }, headers: @api_headers
 
       assert_response :unprocessable_content
     end
@@ -357,7 +371,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "FileImport.count" do
       post api_v1_imports_create_url,
-        params: { file: file }
+        params: { file: file }, headers: @api_headers
 
       assert_response :conflict
     end
@@ -376,7 +390,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_enqueued_jobs(1, only: ProcessImportJob) do
       post api_v1_imports_create_url,
-        params: { file: file }
+        params: { file: file }, headers: @api_headers
     end
 
     assert_response :ok
@@ -400,7 +414,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_no_enqueued_jobs(only: ProcessImportJob) do
       post api_v1_imports_create_url,
-        params: { file: file }
+        params: { file: file }, headers: @api_headers
     end
 
     assert_response :unprocessable_content
@@ -414,7 +428,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
       args: [ file_import.id ],
       queue: "imports"
     ) do
-      post api_v1_imports_retry_url(id: file_import.id)
+      post api_v1_imports_retry_url(id: file_import.id), headers: @api_headers
     end
 
     assert_response :accepted
@@ -435,7 +449,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
       job: ProcessImportJob,
       args: [ file_import.id ]
     ) do
-      post api_v1_imports_retry_url(id: file_import.id)
+      post api_v1_imports_retry_url(id: file_import.id), headers: @api_headers
     end
 
     assert_response :accepted
@@ -445,7 +459,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     file_import = file_imports(:completed_import)
 
     assert_no_enqueued_jobs(only: ProcessImportJob) do
-      post api_v1_imports_retry_url(id: file_import.id)
+      post api_v1_imports_retry_url(id: file_import.id), headers: @api_headers
     end
 
     assert_response :conflict
@@ -457,7 +471,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     file_import.update!(status: :processing)
 
     assert_no_enqueued_jobs(only: ProcessImportJob) do
-      post api_v1_imports_retry_url(id: file_import.id)
+      post api_v1_imports_retry_url(id: file_import.id), headers: @api_headers
     end
 
     assert_response :conflict
@@ -466,7 +480,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   test "should return not found when retrying an unknown import" do
     nonexistent_id = FileImport.maximum(:id) + 1
 
-    post api_v1_imports_retry_url(id: nonexistent_id)
+    post api_v1_imports_retry_url(id: nonexistent_id), headers: @api_headers
 
     assert_response :not_found
   end

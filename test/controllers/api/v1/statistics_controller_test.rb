@@ -3,8 +3,14 @@ require "test_helper"
 module Api
   module V1
     class StatisticsTest < ActionDispatch::IntegrationTest
+      setup do
+        @api_token, token = ApiToken.issue!(name: "Test client")
+        @api_headers = {
+          "Authorization" => "Bearer #{token}"
+        }
+      end
       test "should return global statistics" do
-        get "/api/v1/statistics#show"
+        get "/api/v1/statistics#show", headers: @api_headers
 
         assert_response :ok
 

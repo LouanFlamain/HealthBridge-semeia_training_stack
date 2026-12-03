@@ -2,6 +2,10 @@ require "test_helper"
 
 class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   setup do
+    @api_token, token = ApiToken.issue!(name: "Test client")
+    @api_headers = {
+      "Authorization" => "Bearer #{token}"
+    }
     @facility = healthcare_facilities(:hospital_one)
 
     @valid_attributes = {
@@ -13,14 +17,14 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should get all facilities" do
-    get api_v1_facilities_index_url
+    get api_v1_facilities_index_url, headers: @api_headers
     body = JSON.parse(response.body)
 
     assert_response :ok
     assert_equal HealthcareFacility.count, body.length
   end
   test "should only expose public facility attributes" do
-    get api_v1_facilities_index_url
+    get api_v1_facilities_index_url, headers: @api_headers
     body = JSON.parse(response.body)
 
     body.each do |facility|
@@ -29,7 +33,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should get a facility by id" do
-    get api_v1_facilities_show_url(@facility.id)
+    get api_v1_facilities_show_url(@facility.id), headers: @api_headers
     body = JSON.parse(response.body)
 
     assert_response :ok
@@ -40,7 +44,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should return not found for an unknown facility" do
-    get api_v1_facilities_show_url(0)
+    get api_v1_facilities_show_url(0), headers: @api_headers
     body = JSON.parse(response.body)
 
     assert_response :not_found
@@ -50,7 +54,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   test "should create a facility" do
     assert_difference "HealthcareFacility.count", 1 do
       post api_v1_facilities_create_url,
-        params: { facility: @valid_attributes },
+        params: { facility: @valid_attributes }, headers: @api_headers,
         as: :json
 
       puts response.status
@@ -66,7 +70,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "HealthcareFacility.count" do
       post api_v1_facilities_create_url,
-        params: { facility: @valid_attributes },
+        params: { facility: @valid_attributes }, headers: @api_headers,
         as: :json
 
       assert_response :unprocessable_content
@@ -82,7 +86,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "HealthcareFacility.count" do
       post api_v1_facilities_create_url,
-        params: { facility: @valid_attributes },
+        params: { facility: @valid_attributes }, headers: @api_headers,
         as: :json
 
       assert_response :unprocessable_content
@@ -96,7 +100,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   test "should not create a facility without parameters" do
     assert_no_difference "HealthcareFacility.count" do
       post api_v1_facilities_create_url,
-        params: {},
+        params: {}, headers: @api_headers,
         as: :json
 
       assert_response :bad_request
@@ -116,7 +120,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
             name: "Updated hospital",
             active: false
           }
-        },
+        }, headers: @api_headers,
         as: :json
 
       assert_response :no_content
@@ -133,7 +137,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
           facility: {
             name: nil
           }
-        },
+        }, headers: @api_headers,
         as: :json
 
       assert_response :unprocessable_content
@@ -150,7 +154,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
         facility: {
           active: false
         }
-      },
+      }, headers: @api_headers,
       as: :json
 
     assert_response :not_found
@@ -169,7 +173,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
           id: 999999,
           name: "Updated hospital"
         }
-      },
+      }, headers: @api_headers,
       as: :json
 
     assert_response :no_content
@@ -185,7 +189,7 @@ class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   test "should not update a facility without parameters" do
     assert_no_changes -> { @facility.reload.attributes } do
       patch api_v1_facilities_update_url(@facility.id),
-        params: {},
+        params: {}, headers: @api_headers,
         as: :json
 
       assert_response :bad_request

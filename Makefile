@@ -116,8 +116,9 @@ check: ## Run tests, lint and security checks
 db-prepare: ## Prepare the database
 	$(COMPOSE) run --rm web bin/rails db:prepare
 
-db-migrate: ## Run database migrations
+db-migrate: ## Run database migrations for development and test
 	$(RAILS) db:migrate
+	RAILS_ENV=test $(RAILS) db:migrate
 
 db-rollback: ## Roll back the last migration
 	$(RAILS) db:rollback
@@ -174,7 +175,7 @@ sftp-files: ## List files stored on the SFTP server
 
 sftp-collect: ## Enqueue SFTP file collection
 	$(RAILS) runner 'CollectSftpFilesJob.perform_later'
-	
+
 # ==========================================
 # Healthchecks
 # ==========================================
