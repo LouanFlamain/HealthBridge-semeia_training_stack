@@ -168,6 +168,9 @@ services:
 
     user: "0:0"
 
+    read_only: true
+    init: true
+
     cap_drop:
       - ALL
 
@@ -194,6 +197,7 @@ services:
       - sftp_data:/srv/sftp
 
     tmpfs:
+      - /tmp
       - /rails/tmp
       - /rails/log
 
