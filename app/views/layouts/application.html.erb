@@ -63,14 +63,14 @@
               active: controller_name == "imports"
             ) %>
 
-          <% if Rails.env.development? %>
+
+          <% if Current.user&.admin? %>
             <span class="nav-label">Infrastructure</span>
 
             <%= link_to "Sidekiq",
-              "/sidekiq",
+              sidekiq_web_path,
               class: "nav-link",
-              target: "_blank",
-              rel: "noopener noreferrer" %>
+              data: { turbo: false } %>
           <% end %>
         </nav>
 

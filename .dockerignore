@@ -8,7 +8,10 @@
 /.bundle
 
 # Ignore all environment files.
-/.env*
+**/.env
+**/.env.*
+!**/.env.example
+
 
 # Ignore all default key files.
 /config/master.key
@@ -49,3 +52,19 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# Ansible vault password
+.vault_pass
+.vault_password
+
+# Rails encryption keys
+config/master.key
+config/credentials/*.key
+
+# SFTP keys
+docker/sftp/keys/
+
+# Infrastructure secrets
+**/.vault_pass
+**/.vault_password
+

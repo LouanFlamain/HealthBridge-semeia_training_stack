@@ -37,3 +37,7 @@
 /datatest
 /docker/sftp/keys/
 
+# Ansible vault password
+.vault_pass
+.vault_password
+
