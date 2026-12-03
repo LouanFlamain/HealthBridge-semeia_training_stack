@@ -1,4 +1,6 @@
 class FacilitiesController < ApplicationController
+  before_action :require_admin,
+  only: [ :new, :create, :edit, :update ]
   before_action :set_facility, only: [ :edit, :update ]
 
   def index

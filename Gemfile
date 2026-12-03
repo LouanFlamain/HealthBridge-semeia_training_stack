@@ -72,3 +72,5 @@ group :development, :test do
 end
 
 gem "sidekiq-cron", "~> 2.4"
+
+gem "redis", "~> 6.1"

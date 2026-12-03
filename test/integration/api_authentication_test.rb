@@ -66,4 +66,58 @@ class ApiAuthenticationTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
   end
+
+  test "read only token should access statistics" do
+    _, token = ApiToken.issue!(
+      name: "Read only client",
+      scopes: [ "read" ]
+    )
+
+    get api_v1_statistics_path, headers: {
+      "Authorization" => "Bearer #{token}"
+    }
+
+    assert_response :ok
+  end
+
+  test "read only token should not create facilities" do
+    _, token = ApiToken.issue!(
+      name: "Read only client",
+      scopes: [ "read" ]
+    )
+
+    assert_no_difference("HealthcareFacility.count") do
+      post api_v1_facilities_create_path,
+        params: {
+          facility: {
+            name: "Unauthorized hospital",
+            code: "UNAUTHORIZED",
+            sftp_username: "unauthorized",
+            active: true
+          }
+        },
+        headers: {
+          "Authorization" => "Bearer #{token}"
+        },
+        as: :json
+    end
+
+    assert_response :forbidden
+
+    assert_equal "write",
+      response.parsed_body["required_scope"]
+  end
+
+  test "write only token should not read statistics" do
+    _, token = ApiToken.issue!(
+      name: "Write only client",
+      scopes: [ "write" ]
+    )
+
+    get api_v1_statistics_path, headers: {
+      "Authorization" => "Bearer #{token}"
+    }
+
+    assert_response :forbidden
+  end
 end

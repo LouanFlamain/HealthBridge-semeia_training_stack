@@ -4,9 +4,11 @@
     <p>Monitor and manage incoming healthcare files.</p>
   </div>
 
-  <%= link_to "+ Upload file",
-    new_import_path,
-    class: "button" %>
+  <% if Current.user.admin? %>
+    <%= link_to "+ Upload file",
+      new_import_path,
+      class: "button" %>
+  <% end %>
 </div>
 
 <section>

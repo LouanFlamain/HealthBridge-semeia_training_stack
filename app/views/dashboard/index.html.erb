@@ -4,9 +4,11 @@
     <p>Healthcare data ingestion platform</p>
   </div>
 
-  <%= link_to "+ Upload file",
-    new_import_path,
-    class: "button" %>
+  <% if Current.user.admin? %>
+    <%= link_to "+ Upload file",
+      new_import_path,
+      class: "button" %>
+  <% end %>
 </div>
 
 <section class="stats-grid">

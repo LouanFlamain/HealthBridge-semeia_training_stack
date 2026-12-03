@@ -47,4 +47,20 @@ class ApiTokenTest < ActiveSupport::TestCase
     assert record.expired?
     assert_nil ApiToken.authenticate(token)
   end
+
+  test "should grant read permission by default" do
+    record, = ApiToken.issue!(name: "Test client")
+
+    assert record.allows?(:read)
+    assert_not record.allows?(:write)
+  end
+
+  test "should reject invalid scopes" do
+    assert_raises ActiveRecord::RecordInvalid do
+      ApiToken.issue!(
+        name: "Test client",
+        scopes: [ "invalid" ]
+      )
+    end
+  end
 end

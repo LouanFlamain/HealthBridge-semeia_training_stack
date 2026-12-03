@@ -9,7 +9,9 @@
       imports_path,
       class: "button button--secondary" %>
 
-    <% if @file_import.failed? || @file_import.pending? %>
+    <% if Current.user.admin? &&
+        (@file_import.failed? || @file_import.pending?) %>
+
       <%= button_to "Retry import",
         retry_import_path(@file_import),
         method: :post,

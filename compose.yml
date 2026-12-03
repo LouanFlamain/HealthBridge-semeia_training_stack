@@ -16,6 +16,7 @@ x-rails-common: &rails-common
     DB_USER: ${DB_USER}
     DB_PASSWORD: ${DB_PASSWORD}
     REDIS_URL: redis://redis:6379/0
+    CACHE_REDIS_URL: redis://redis_cache:6379/0
 
   volumes:
     - .:/rails
@@ -24,6 +25,8 @@ x-rails-common: &rails-common
     db:
       condition: service_healthy
     redis:
+      condition: service_healthy
+    redis_cache:
       condition: service_healthy
 
 services:
@@ -68,6 +71,30 @@ services:
 
     volumes:
       - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  redis_cache:
+    image: redis:8-alpine
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:6380:6379"
+
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
 
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]

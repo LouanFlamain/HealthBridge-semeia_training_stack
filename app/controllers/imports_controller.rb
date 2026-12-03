@@ -1,4 +1,7 @@
 class ImportsController < ApplicationController
+  before_action :require_admin,
+  only: [ :new, :create, :retry_import ]
+
   MAX_FILE_SIZE = 1.megabyte
   def index
     @facilities = HealthcareFacility.order(:name)

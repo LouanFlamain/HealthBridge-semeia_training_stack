@@ -4,9 +4,11 @@
     <p>Manage registered healthcare facilities.</p>
   </div>
 
-  <%= link_to "+ Add facility",
-    new_facility_path,
-    class: "button" %>
+  <% if Current.user.admin? %>
+    <%= link_to "+ Add facility",
+      new_facility_path,
+      class: "button" %>
+  <% end %>
 </div>
 
 <section>
@@ -54,8 +56,9 @@
                   <%= link_to "Imports",
                     imports_path(facility_id: facility.id) %>
 
-                  <%= link_to "Edit",
-                    edit_facility_path(facility) %>
+                  <% if Current.user.admin? %>
+                    <%= link_to "Edit", edit_facility_path(facility) %>
+                  <% end %>
                 </div>
               </td>
             </tr>

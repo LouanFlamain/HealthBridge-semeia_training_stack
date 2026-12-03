@@ -79,6 +79,9 @@
             <span class="account-email">
               <%= Current.user.email_address %>
             </span>
+            <span class="account-role">
+              <%= Current.user.role.capitalize %>
+            </span>
 
             <%= button_to "Sign out",
               session_path,

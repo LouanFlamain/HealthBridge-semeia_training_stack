@@ -2,7 +2,7 @@ require "test_helper"
 
 class Api::V1::FacilitiesControllerTest < ActionDispatch::IntegrationTest
   setup do
-    @api_token, token = ApiToken.issue!(name: "Test client")
+    @api_token, token = ApiToken.issue!(name: "Test client", scopes: [ "read", "write" ])
     @api_headers = {
       "Authorization" => "Bearer #{token}"
     }
