@@ -1,0 +1,339 @@
+name: healthbridge-prod
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-rails-common: &rails-common
+  image: ${RAILS_IMAGE:-healthbridge:production}
+  pull_policy: missing
+
+  restart: unless-stopped
+  init: true
+
+  environment: &rails-environment
+    RAILS_ENV: production
+    RAILS_LOG_LEVEL: ${RAILS_LOG_LEVEL:-info}
+
+    SECRET_KEY_BASE: ${SECRET_KEY_BASE:?SECRET_KEY_BASE is required}
+
+    APP_HOST: ${APP_HOST:?APP_HOST is required}
+
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_NAME: ${DB_NAME:-healthbridge_production}
+    DB_USER: ${DB_USER:?DB_USER is required}
+    DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+
+    REDIS_URL: redis://redis:6379/0
+    CACHE_REDIS_URL: redis://redis_cache:6379/0
+
+    RAILS_MAX_THREADS: "5"
+
+  depends_on: &rails-dependencies
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    redis_cache:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+  networks:
+    - backend
+
+  cap_drop:
+    - ALL
+
+  security_opt:
+    - no-new-privileges:true
+
+  logging: *default-logging
+
+services:
+  db:
+    image: postgres:18.7
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: ${DB_USER:?DB_USER is required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME:-healthbridge_production}
+
+    volumes:
+      - postgres_data:/var/lib/postgresql
+
+    networks:
+      - backend
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    mem_limit: 768m
+    cpus: "1.0"
+
+    logging: *default-logging
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - noeviction
+
+    volumes:
+      - redis_data:/data
+
+    networks:
+      - backend
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+    mem_limit: 256m
+    cpus: "0.5"
+
+    logging: *default-logging
+
+  redis_cache:
+    image: redis:8-alpine
+    restart: unless-stopped
+
+    command:
+      - redis-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - allkeys-lru
+
+    networks:
+      - backend
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+    mem_limit: 128m
+    cpus: "0.25"
+
+    logging: *default-logging
+
+  sftp:
+    image: ${SFTP_IMAGE:-healthbridge-sftp:production}
+
+    build:
+      context: ./docker/sftp
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    ports:
+      - "${PUBLIC_BIND_IP:-127.0.0.1}:${SFTP_PORT:-2222}:22"
+
+    volumes:
+      - sftp_data:/srv/sftp
+      - sftp_host_keys:/etc/ssh/host_keys
+      - ./docker/sftp/keys:/run/sftp-keys:ro
+
+    networks:
+      - sftp_edge
+
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/sbin/sshd -t && kill -0 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    mem_limit: 128m
+    cpus: "0.25"
+
+    logging: *default-logging
+
+  migrate:
+    <<: *rails-common
+
+    restart: "no"
+
+    command:
+      - ./bin/rails
+      - db:migrate
+
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      redis_cache:
+        condition: service_healthy
+
+    mem_limit: 512m
+    cpus: "1.0"
+
+  web:
+    <<: *rails-common
+
+    build:
+      context: .
+      dockerfile: ./docker/rails/production/Dockerfile
+      target: production
+
+    environment:
+      <<: *rails-environment
+      THRUSTER_HTTP_PORT: "8080"
+      THRUSTER_FORWARD_HEADERS: "true"
+      THRUSTER_GZIP_COMPRESSION_DISABLE_ON_AUTH: "true"
+
+    expose:
+      - "8080"
+
+    networks:
+      - frontend
+      - backend
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test "$$(curl --fail --silent --show-error
+          --max-time 5 --output /dev/null
+          --write-out '%{http_code}'
+          http://127.0.0.1:8080/health/ready)" = "200"
+
+      interval: 15s
+      timeout: 6s
+      retries: 3
+      start_period: 30s
+
+    mem_limit: 768m
+    cpus: "1.5"
+
+    stop_grace_period: 35s
+
+  worker:
+    <<: *rails-common
+
+    command:
+      - bundle
+      - exec
+      - sidekiq
+      - -C
+      - config/sidekiq.yml
+
+    mem_limit: 512m
+    cpus: "1.0"
+
+    stop_grace_period: 35s
+
+  collector:
+    <<: *rails-common
+
+    user: "0:0"
+
+    read_only: true
+
+    cap_add:
+      - DAC_OVERRIDE
+
+    command:
+      - bundle
+      - exec
+      - sidekiq
+      - -C
+      - config/sidekiq_collector.yml
+
+    environment:
+      <<: *rails-environment
+      SFTP_ROOT: /srv/sftp
+      SFTP_USERNAMES: hospital_001,hospital_002
+
+    volumes:
+      - sftp_data:/srv/sftp
+
+    tmpfs:
+      - /tmp
+      - /rails/tmp
+      - /rails/log
+
+    depends_on:
+      <<: *rails-dependencies
+      sftp:
+        condition: service_healthy
+
+    mem_limit: 384m
+    cpus: "0.5"
+
+    stop_grace_period: 35s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+
+    environment:
+      APP_HOST: ${APP_HOST:?APP_HOST is required}
+
+    ports:
+      - "${PUBLIC_BIND_IP:-127.0.0.1}:80:80"
+      - "${PUBLIC_BIND_IP:-127.0.0.1}:443:443"
+      - "${PUBLIC_BIND_IP:-127.0.0.1}:443:443/udp"
+
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+    depends_on:
+      web:
+        condition: service_healthy
+
+    networks:
+      - frontend
+
+    mem_limit: 128m
+    cpus: "0.5"
+
+    logging: *default-logging
+
+networks:
+  frontend:
+    driver: bridge
+
+  backend:
+    driver: bridge
+    internal: true
+
+  sftp_edge:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  sftp_data:
+  sftp_host_keys:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,5 @@
+{$APP_HOST} {
+    respond /health/ready 404
+
+    reverse_proxy web:8080
+}

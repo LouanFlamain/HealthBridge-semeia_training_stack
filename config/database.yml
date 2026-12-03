@@ -91,21 +91,34 @@ test:
 # Read https://guides.rubyonrails.org/configuring.html#configuring-a-database
 # for a full overview on how database connection configuration can be specified.
 #
+#production:
+#  primary: &primary_production
+#    <<: *default
+#    database: seimeia_training_stack_production
+#    username: seimeia_training_stack
+#    password: <%= ENV["SEIMEIA_TRAINING_STACK_DATABASE_PASSWORD"] %>
+#  cache:
+#    <<: *primary_production
+#    database: seimeia_training_stack_production_cache
+#    migrations_paths: db/cache_migrate
+#  queue:
+#    <<: *primary_production
+#    database: seimeia_training_stack_production_queue
+#    migrations_paths: db/queue_migrate
+#  cable:
+#    <<: *primary_production
+#    database: seimeia_training_stack_production_cable
+#    migrations_paths: db/cable_migrate
 production:
   primary: &primary_production
     <<: *default
-    database: seimeia_training_stack_production
-    username: seimeia_training_stack
-    password: <%= ENV["SEIMEIA_TRAINING_STACK_DATABASE_PASSWORD"] %>
-  cache:
-    <<: *primary_production
-    database: seimeia_training_stack_production_cache
-    migrations_paths: db/cache_migrate
-  queue:
-    <<: *primary_production
-    database: seimeia_training_stack_production_queue
-    migrations_paths: db/queue_migrate
+    database: <%= ENV.fetch("DB_NAME", "healthbridge_production") %>
+    host: <%= ENV.fetch("DB_HOST", "127.0.0.1") %>
+    port: <%= ENV.fetch("DB_PORT", 5432) %>
+    username: <%= ENV["DB_USER"] %>
+    password: <%= ENV["DB_PASSWORD"] %>
+
   cable:
     <<: *primary_production
-    database: seimeia_training_stack_production_cable
+    database: <%= ENV.fetch("DB_NAME", "healthbridge_production") %>_cable
     migrations_paths: db/cable_migrate
