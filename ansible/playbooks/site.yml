@@ -10,3 +10,6 @@
 
     - role: security
       tags: security
+
+    - role: docker
+      tags: docker

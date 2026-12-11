@@ -1,0 +1,54 @@
+---
+- name: Install Docker prerequisites
+  ansible.builtin.apt:
+    name: "{{ docker_prerequisites }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create APT keyring directory
+  ansible.builtin.file:
+    path: "{{ docker_keyring_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Docker GPG key
+  ansible.builtin.get_url:
+    url: "{{ docker_repository_url }}/gpg"
+    dest: "{{ docker_gpg_key_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_gpg_key
+
+- name: Detect Debian package architecture
+  ansible.builtin.command:
+    cmd: dpkg --print-architecture
+  register: docker_architecture
+  changed_when: false
+  check_mode: false
+
+- name: Configure Docker APT repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types:
+      - deb
+    uris:
+      - "{{ docker_repository_url }}"
+    suites:
+      - "{{ ansible_facts['distribution_release'] }}"
+    components:
+      - "{{ docker_repository_channel }}"
+    architectures:
+      - "{{ docker_architecture.stdout }}"
+    signed_by: "{{ docker_gpg_key_path }}"
+    state: present
+    enabled: true
+  register: docker_repository
+
+- name: Refresh APT cache after repository changes
+  ansible.builtin.apt:
+    update_cache: true
+  when: docker_repository.changed or docker_gpg_key.changed

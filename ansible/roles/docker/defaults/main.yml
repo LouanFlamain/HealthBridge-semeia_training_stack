@@ -1,0 +1,20 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for docker
+docker_repository_url: https://download.docker.com/linux/debian
+docker_repository_channel: stable
+
+docker_keyring_directory: /etc/apt/keyrings
+docker_gpg_key_path: /etc/apt/keyrings/docker.asc
+
+docker_prerequisites:
+  - ca-certificates
+  - curl
+  - python3-debian
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin

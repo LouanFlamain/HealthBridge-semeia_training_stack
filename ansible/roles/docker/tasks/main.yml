@@ -1,0 +1,18 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for docker
+- name: Verify supported operating system
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] == "Debian"
+    fail_msg: "This role requires Debian."
+
+- name: Configure Docker repository
+  ansible.builtin.import_tasks: repository.yml
+
+- name: Install Docker Engine
+  ansible.builtin.import_tasks: install.yml
+
+- name: Verify Docker installation
+  ansible.builtin.import_tasks: verify.yml
+  when: not ansible_check_mode

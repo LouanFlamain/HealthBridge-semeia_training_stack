@@ -1,0 +1,20 @@
+---
+- name: Verify Docker Engine
+  ansible.builtin.command:
+    cmd: docker info
+  changed_when: false
+
+- name: Verify Docker Compose
+  ansible.builtin.command:
+    cmd: docker compose version
+  register: docker_compose_version
+  changed_when: false
+
+- name: Verify Docker Buildx
+  ansible.builtin.command:
+    cmd: docker buildx version
+  changed_when: false
+
+- name: Display Docker Compose version
+  ansible.builtin.debug:
+    msg: "{{ docker_compose_version.stdout }}"
