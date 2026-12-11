@@ -1,0 +1,21 @@
+---
+- name: Configure Fail2ban SSH jail
+  ansible.builtin.template:
+    src: fail2ban.conf.j2
+    dest: /etc/fail2ban/jail.d/healthbridge.local
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Fail2ban
+
+- name: Validate Fail2ban configuration
+  ansible.builtin.command:
+    cmd: fail2ban-client -t
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Enable and start Fail2ban
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true

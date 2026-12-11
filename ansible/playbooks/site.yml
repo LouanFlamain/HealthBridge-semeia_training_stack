@@ -5,4 +5,8 @@
   gather_facts: true
 
   roles:
-    - common
+    - role: common
+      tags: common
+
+    - role: security
+      tags: security
