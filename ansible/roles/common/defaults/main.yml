@@ -1,0 +1,17 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for common
+common_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - git
+  - unzip
+  - htop
+  - rsync
+  - jq
+  - vim
+  - python3-apt
+
+common_timezone: Europe/Paris
+common_apt_cache_valid_time: 3600

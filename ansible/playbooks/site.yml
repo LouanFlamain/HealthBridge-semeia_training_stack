@@ -1,0 +1,8 @@
+---
+- name: Provision HealthBridge infrastructure
+  hosts: healthbridge
+  become: true
+  gather_facts: true
+
+  roles:
+    - common
