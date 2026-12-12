@@ -1,0 +1,9 @@
+---
+vault_db_password: ""
+vault_rails_secret_key_base: ""
+
+vault_datadog_api_key: ""
+vault_sentry_dsn: ""
+
+vault_ghcr_username: ""
+vault_ghcr_token: ""
