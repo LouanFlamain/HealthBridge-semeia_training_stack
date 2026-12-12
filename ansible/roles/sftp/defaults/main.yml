@@ -1,0 +1,11 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for sftp
+sftp_config_file: "{{ inventory_dir }}/sftp.yml"
+
+sftp_public_keys_dir: "{{ playbook_dir }}/../../docker/sftp/keys"
+
+sftp_shared_dir: /opt/healthbridge/shared/sftp
+
+sftp_uid_min: 2000
+sftp_uid_max: 59999

@@ -1,0 +1,61 @@
+---
+- name: Validate SFTP facilities configuration
+  ansible.builtin.assert:
+    that:
+      - sftp_facilities is defined
+      - sftp_facilities is sequence
+      - sftp_facilities is not string
+
+- name: Validate individual SFTP facilities
+  ansible.builtin.assert:
+    that:
+      - item.name | length > 0
+      - item.code is match('^[A-Z0-9-]+$')
+      - item.username is match('^hospital_[a-z0-9_]+$')
+      - item.uid is integer
+      - item.uid >= sftp_uid_min
+      - item.uid <= sftp_uid_max
+      - item.active is boolean
+      - item.public_key_file is match('^[a-zA-Z0-9_-]+[.]pub$')
+    fail_msg: "Invalid SFTP facility configuration."
+  loop: "{{ sftp_facilities }}"
+  loop_control:
+    label: "{{ item.code }}"
+
+- name: Ensure facility codes are unique
+  ansible.builtin.assert:
+    that:
+      - >-
+        (sftp_facilities | map(attribute='code') | unique | list | length)
+        == (sftp_facilities | length)
+    fail_msg: "Duplicate facility codes detected."
+
+- name: Ensure SFTP usernames are unique
+  ansible.builtin.assert:
+    that:
+      - >-
+        (sftp_facilities | map(attribute='username') | unique | list | length)
+        == (sftp_facilities | length)
+    fail_msg: "Duplicate SFTP usernames detected."
+
+- name: Ensure SFTP UIDs are unique
+  ansible.builtin.assert:
+    that:
+      - >-
+        (sftp_facilities | map(attribute='uid') | unique | list | length)
+        == (sftp_facilities | length)
+    fail_msg: "Duplicate SFTP UIDs detected."
+
+- name: Verify active facilities public keys
+  ansible.builtin.command:
+    argv:
+      - ssh-keygen
+      - -lf
+      - "{{ sftp_public_keys_dir }}/{{ item.public_key_file }}"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  loop: "{{ sftp_facilities }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: item.active

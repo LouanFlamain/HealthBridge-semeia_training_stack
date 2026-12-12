@@ -115,7 +115,8 @@ services:
     volumes:
       - sftp_data:/srv/sftp
       - sftp_host_keys:/etc/ssh/host_keys
-      - ./docker/sftp/keys:/run/sftp-keys:ro
+      - ${SFTP_KEYS_DIR:-./docker/sftp/keys}:/run/sftp-keys:ro
+      - ${SFTP_ACCOUNTS_FILE:-./docker/sftp/accounts.conf}:/run/sftp-accounts:ro
 
     healthcheck:
       test: ["CMD-SHELL", "/usr/sbin/sshd -t && kill -0 1"]
@@ -190,7 +191,7 @@ services:
     environment:
       <<: *rails-environment
       SFTP_ROOT: /srv/sftp
-      SFTP_USERNAMES: hospital_001,hospital_002
+      SFTP_USERNAMES: "${SFTP_USERNAMES-hospital_001,hospital_002}"
 
     volumes:
       - .:/rails:ro

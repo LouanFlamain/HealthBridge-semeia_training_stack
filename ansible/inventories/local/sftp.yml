@@ -1,0 +1,15 @@
+---
+sftp_facilities:
+  - name: "Hôpital de démonstration 1"
+    code: HOSP-001
+    username: hospital_001
+    uid: 2001
+    active: true
+    public_key_file: hospital_001.pub
+
+  - name: "Hôpital de démonstration 2"
+    code: HOSP-002
+    username: hospital_002
+    uid: 2002
+    active: true
+    public_key_file: hospital_002.pub

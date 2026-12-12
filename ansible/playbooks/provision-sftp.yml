@@ -1,0 +1,8 @@
+---
+- name: Provision HealthBridge SFTP facilities
+  hosts: healthbridge
+  become: true
+  gather_facts: false
+
+  roles:
+    - sftp

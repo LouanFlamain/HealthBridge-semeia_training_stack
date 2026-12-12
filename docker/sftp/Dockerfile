@@ -5,21 +5,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /etc/ssh/ssh_host_*
 
-RUN groupadd sftp_users \
-    && useradd \
-        --uid 2001 \
-        --gid sftp_users \
-        --no-create-home \
-        --home-dir /incoming \
-        --shell /usr/sbin/nologin \
-        hospital_001 \
-    && useradd \
-        --uid 2002 \
-        --gid sftp_users \
-        --no-create-home \
-        --home-dir /incoming \
-        --shell /usr/sbin/nologin \
-        hospital_002
+RUN groupadd sftp_users
 
 COPY sshd_config /etc/ssh/sshd_config
 

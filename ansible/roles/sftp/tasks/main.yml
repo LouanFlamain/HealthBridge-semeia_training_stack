@@ -1,0 +1,9 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for sftp
+- name: Load SFTP facilities configuration
+  ansible.builtin.include_vars:
+    file: "{{ sftp_config_file }}"
+
+- name: Validate SFTP configuration
+  ansible.builtin.import_tasks: validate.yml
