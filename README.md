@@ -8,17 +8,19 @@
 ![Redis](https://img.shields.io/badge/Redis-8-DC382D?logo=redis&logoColor=white)
 ![Sidekiq](https://img.shields.io/badge/Sidekiq-8-B1003E)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Ansible](https://img.shields.io/badge/Ansible-IaC-EE0000?logo=ansible&logoColor=white)
+![Debian](https://img.shields.io/badge/Debian-13-A81D33?logo=debian&logoColor=white)
 ![CI](https://github.com/louanflamain/seimeia-training-stack/actions/workflows/ci.yml/badge.svg?branch=main)
 
 HealthBridge simule une plateforme recevant des fichiers JSON de plusieurs établissements de santé, via HTTP ou SFTP. Elle valide les documents, les déduplique et traite leurs mesures de manière asynchrone, puis expose les résultats dans une interface d'administration et une API REST.
 
-Ce projet personnel vise à démontrer la capacité à concevoir une application backend **et à maîtriser son cycle de vie opérationnel**, depuis l'intégrité des données jusqu'à la construction, la sécurisation et la publication de ses images Docker.
+Ce projet personnel vise à démontrer la capacité à concevoir une application backend **et à maîtriser son cycle de vie opérationnel**, depuis l'intégrité des données jusqu'à la publication de ses images Docker et au provisionnement automatisé d'un serveur Linux avec Ansible.
 
-> **État du projet :** application, infrastructure Docker de développement et de production locale, contrôles de sécurité et pipeline de publication GHCR opérationnels. Le provisionnement d'un serveur Debian avec Ansible, le déploiement distant et l'observabilité constituent les prochaines étapes.
+> **État du projet :** application, stack Docker, pipeline GHCR et provisionnement Ansible opérationnels. Le déploiement de la stack de production sur une VM Debian 13 ARM64 (UTM) a été réalisé et son endpoint HTTPS de santé validé. Le conteneur SFTP dynamique a été testé en local ; la recette complète du provisionnement des établissements par Ansible reste à finaliser. Datadog, Sentry, les sauvegardes et le déploiement automatisé sur VPS restent à venir.
 >
 > **Périmètre :** démonstrateur indépendant, utilisant exclusivement des données synthétiques. Aucun patient réel, aucune revendication de certification HDS ou de conformité réglementaire. Ce projet ne représente pas l'infrastructure d'une entreprise existante.
 
-**Lecture rapide pour comprendre le projet :** [architecture](#architecture) · [choix de sécurité et de fiabilité](#sécurité-et-fiabilité) · [pipeline CI/CD](#cicd-et-registre-dimages) · [prochaines étapes](#limites-et-roadmap).
+**Lecture rapide pour comprendre le projet :** [architecture](#architecture) · [choix de sécurité et de fiabilité](#sécurité-et-fiabilité) · [pipeline CI/CD](#cicd-et-registre-dimages) · [infrastructure Ansible](#infrastructure-as-code-avec-ansible) · [prochaines étapes](#limites-et-roadmap).
 
 ## Sommaire
 
@@ -29,6 +31,8 @@ Ce projet personnel vise à démontrer la capacité à concevoir une application
 - [Sécurité et fiabilité](#sécurité-et-fiabilité)
 - [Démarrage en développement](#démarrage-en-développement)
 - [Exécution en production locale](#exécution-en-production-locale)
+- [Infrastructure as Code avec Ansible](#infrastructure-as-code-avec-ansible)
+- [Provisionnement dynamique SFTP](#provisionnement-dynamique-sftp)
 - [Utilisation et API REST](#utilisation-et-api-rest)
 - [Tests et validation](#tests-et-validation)
 - [CI/CD et registre d'images](#cicd-et-registre-dimages)
@@ -48,6 +52,8 @@ Ce projet personnel vise à démontrer la capacité à concevoir une application
 | Infrastructure | Dockerfiles multi-stage, Docker Compose, réseaux isolés, healthchecks, volumes et reverse proxy TLS |
 | DevSecOps | Authentification, RBAC, tokens à scopes, limitation de débit, SFTP par clé SSH, scans de code et d'images |
 | Livraison | GitHub Actions, build et scan des images, publication sur GHCR après validation de `main` |
+| Infrastructure as Code | Ansible : rôles réutilisables, durcissement Debian, installation Docker, secrets chiffrés et déploiement de releases identifiées par SHA Git |
+| Exploitation | Provisionnement SFTP piloté par inventaire, identités Unix stables, synchronisation Rails/PostgreSQL et recréation conditionnelle des conteneurs (recette Ansible à finaliser) |
 
 ### Fonctionnalités
 
@@ -59,6 +65,7 @@ Ce projet personnel vise à démontrer la capacité à concevoir une application
 - Collecte SFTP périodique, archivage des fichiers traités et mise à l'écart des fichiers rejetés.
 - Tableau de bord applicatif et interface Sidekiq réservée aux administrateurs.
 - Endpoints de santé distincts pour le processus applicatif et ses dépendances.
+- Déploiement automatisé sur Debian via SSH et Ansible Vault ; configuration SFTP découplée de la construction des images.
 
 ### Stack technique
 
@@ -74,18 +81,20 @@ Ce projet personnel vise à démontrer la capacité à concevoir une application
 | Conteneurisation | Docker, Docker Compose, images Rails dev/prod distinctes |
 | Tests et sécurité | Minitest, RuboCop, Brakeman, Bundler Audit, Importmap Audit, Trivy |
 | Livraison | GitHub Actions, GitHub Container Registry (GHCR) |
-| À venir | Ansible, Datadog, Sentry, sauvegarde et restauration |
+| Infrastructure as Code | Ansible, Ansible Vault, Jinja2, collections `community.general` et `community.docker` |
+| Système et sécurité hôte | Debian 13, systemd, OpenSSH, UFW, Fail2ban |
+| À venir | Datadog, Sentry, sauvegarde et restauration, CI multiarchitecture |
 
 ## Architecture
 
-### Infrastructure de production locale
+### Infrastructure de production (Docker Compose)
 
 ```mermaid
 flowchart LR
     Browser[Administrateur / utilisateur Web]
     ApiClient[Client API]
     Hospital[Établissement de santé fictif]
-    subgraph HOST[Hôte Docker — healthbridge-prod]
+    subgraph HOST[Hôte Docker — poste local ou VM Debian]
         subgraph FRONT[Réseau frontend]
             Caddy[Caddy : HTTPS]
             Web[Web : Thruster + Puma + Rails]
@@ -152,7 +161,7 @@ Les huit services permanents totalisent environ 3 Gio de limites mémoire config
 | Dépendances | Gems dev et test disponibles | Gems de production uniquement |
 | Logs | Sortie des services | STDOUT + rotation des logs Docker |
 
-Les volumes et réseaux sont séparés par projet Compose (`healthbridge-prod` en production). Ne pas réutiliser les bases de développement pour les tests de production.
+Les volumes et réseaux sont séparés par projet Compose (`healthbridge-prod` en production). Ne pas réutiliser les bases de développement pour les tests de production. Sur la VM Debian, le même fichier `compose.production.yml` est piloté par Ansible, avec un fichier d’environnement protégé et des images construites nativement sur le serveur. Seuls les ports HTTP(S) et SFTP sont publiés sur l’adresse réseau configurée.
 
 ## Pipeline d'ingestion
 
@@ -302,7 +311,9 @@ Diagramme simplifié (timestamps omis ; `scopes` est un tableau PostgreSQL). Sol
 | Accès SFTP inter-établissements | Chroot, permissions Unix, clés SSH et vérification du code établissement au niveau applicatif |
 | Écriture excessive du collecteur | Système de fichiers en lecture seule, tmpfs pour les chemins nécessaires, capacités Linux réduites |
 | Exposition des dépendances | Réseau backend interne, absence de ports PostgreSQL et Redis publiés en production |
-| Secrets dans les images | Injection des variables au runtime, exclusions Git/Docker ; clés SFTP publiques montées séparément |
+| Secrets dans les images | Injection des variables au runtime, exclusions Git/Docker ; Ansible Vault et fichier d’environnement hors contexte de build sur Debian |
+| Configuration manuelle divergente entre serveurs | Rôles Ansible, inventaires par environnement, tâches déclaratives et configuration versionnée |
+| Accès SSH au serveur | Connexion par clé, utilisateur non-root et élévation sudo, durcissement OpenSSH, UFW et Fail2ban |
 
 PostgreSQL reste la source de vérité. Les jobs transportent des identifiants d'imports, pas le document entier. La réconciliation réduit le risque d'import bloqué entre la transaction SQL et la mise en queue ; elle ne constitue pas une garantie de livraison exactement une fois.
 
@@ -324,12 +335,12 @@ Le rate limiting est configuré à 120 requêtes/minute par IP et 60 par minute 
 ### Durcissement SFTP
 
 - Authentification par clé publique, pas de mot de passe ni de shell interactif pour les comptes SFTP.
-- Comptes statiques `hospital_001` et `hospital_002`, avec UID distincts ; dossiers chroot détenus par root et `incoming` privés.
+- Comptes créés au démarrage du conteneur à partir de `accounts.conf` ; UID distincts et stables (`hospital_001:2001`, `hospital_002:2002` par défaut), chroot détenu par root et `incoming` privé.
 - Clés hôte persistantes dans un volume ; clés publiques clients fournies hors image via montage en lecture seule.
 - Collecte locale sur `/srv/sftp`, sans connexion SSH du collecteur ; verrou par établissement, déplacement vers une zone de traitement et contrôle des fichiers non réguliers / liens symboliques.
 - Le collecteur fonctionne actuellement en root avec `DAC_OVERRIDE` pour lire les fichiers déposés en mode privé, avec `cap_drop: ALL`, `read_only: true` et `no-new-privileges`. Ce privilège résiduel est un compromis explicite à réduire ultérieurement.
 
-Créer un établissement dans Rails ne crée pas automatiquement son compte système. Le provisionnement et la révocation des accès SFTP restent des opérations d'infrastructure.
+Créer ou désactiver un établissement depuis Rails ne crée ni ne révoque automatiquement son compte SSH. Pour les établissements gérés par Ansible, effectuer les changements dans l’inventaire SFTP : le playbook synchronise leur statut métier, leur accès SSH et la liste du collector. Le conteneur dynamique a été validé en développement ; le cycle de provisionnement Ansible complet est à recetter.
 
 ## Démarrage en développement
 
@@ -366,13 +377,21 @@ ssh-keygen -t ed25519 -f ~/.ssh/healthbridge_hospital_001 -C hospital_001
 ssh-keygen -t ed25519 -f ~/.ssh/healthbridge_hospital_002 -C hospital_002
 ```
 
-Si les clés existent déjà, les réutiliser plutôt que les écraser. Les fichiers privés restent dans `~/.ssh/`. Placer **uniquement les clés publiques** dans `docker/sftp/keys/`, avec les noms attendus par le script `docker/sftp/entrypoint.sh`. Vérifier cette convention dans le script avant la copie :
+Si les clés existent déjà, les réutiliser plutôt que les écraser. Les fichiers privés restent dans `~/.ssh/`. Copier **uniquement les clés publiques**, nommées selon le compte SFTP :
 
 ```bash
-grep -nE 'sftp-keys|authorized_keys|\.pub' docker/sftp/entrypoint.sh
+cp ~/.ssh/healthbridge_hospital_001.pub docker/sftp/keys/hospital_001.pub
+cp ~/.ssh/healthbridge_hospital_002.pub docker/sftp/keys/hospital_002.pub
 ```
 
-Ce dossier est monté en lecture seule sous `/run/sftp-keys` dans le service SFTP. Il doit être préparé avant le démarrage du service. Ne jamais copier les clés privées dans le contexte Docker.
+Vérifier que `docker/sftp/accounts.conf` est un fichier contenant les identités locales par défaut :
+
+```text
+hospital_001:2001
+hospital_002:2002
+```
+
+Compose monte les clés sous `/run/sftp-keys` et le fichier de comptes sous `/run/sftp-accounts`, en lecture seule. Les chemins peuvent être surchargés par `SFTP_KEYS_DIR` et `SFTP_ACCOUNTS_FILE`. La variable `SFTP_USERNAMES` du collector doit correspondre aux comptes actifs (valeur par défaut : `hospital_001,hospital_002`). Ne jamais copier les clés privées dans le contexte Docker.
 
 ### 3. Construire et démarrer les services
 
@@ -507,6 +526,296 @@ prod ps -a
 Les packages publics peuvent être téléchargés anonymement. Si leur visibilité est privée, une authentification GHCR avec une autorisation de lecture des packages est requise. Ne pas stocker ce token dans le dépôt.
 
 Les images CI actuelles ciblent Linux AMD64. Pour les machines ARM64 (dont les VM Apple Silicon), préférer un build local natif ou prévoir une évolution multiarchitecture de la CI ; le support multiarchitecture n'est pas encore implémenté.
+
+## Infrastructure as Code avec Ansible
+
+### Déploiement actuel : VM Debian 13
+
+Le provisionnement est réalisé depuis un poste de contrôle macOS (Apple Silicon) vers une VM Debian ARM64 hébergée dans UTM. Ansible communique via SSH et utilise `sudo` pour les tâches privilégiées ; aucun agent Ansible n’est installé sur le serveur. Les rôles système ne dépendent pas de l’architecture du poste de contrôle.
+
+```mermaid
+flowchart LR
+    subgraph CTRL[Poste de contrôle macOS]
+        Git[Git HEAD]
+        Inv[Inventaire YAML]
+        Vault[(Vault chiffré)]
+        A[Ansible]
+        Git --> A
+        Inv --> A
+        Vault --> A
+    end
+    A -->|SSH par clé et sudo| Setup
+    subgraph VM[VM Debian 13 - ARM64]
+        Setup[site.yml : système et Docker]
+        Release[Release par SHA Git]
+        Env[Fichier env protégé]
+        Build[Build natif Rails et SFTP]
+        Compose[Docker Compose production]
+        Volumes[(Volumes persistants)]
+        Setup --> Compose
+        Release --> Build --> Compose
+        Env --> Compose
+        Compose --> Volumes
+    end
+    A -->|git archive| Release
+    A -->|Template Jinja2 via SSH| Env
+    Client[Client HTTPS] --> Compose
+```
+
+### Rôles et responsabilités
+
+| Rôle | Responsabilité | État |
+| --- | --- | --- |
+| `common` | Packages système, cache APT, fuseau horaire | Opérationnel |
+| `security` | SSH par clé uniquement, accès root SSH interdit, UFW, Fail2ban, handlers de rechargement | Opérationnel |
+| `docker` | Dépôt APT officiel, clé GPG, détection de l’architecture via `dpkg`, Engine, Compose, Buildx, services systemd | Opérationnel |
+| `healthbridge` | Chargement Vault, export Git, configuration, build, migrations et démarrage Compose | Déploiement validé sur VM |
+| `sftp` | Validation des identités, génération des comptes et clés, synchronisation Rails, application ciblée | Recette complète à finaliser |
+
+Le découpage distingue le provisionnement du système (`site.yml`) des mises à jour applicatives (`deploy.yml`) et des opérations SFTP (`provision-sftp.yml`). Les variables d’environnement et d’inventaire remplacent les valeurs spécifiques à une machine ; les templates Jinja2 et handlers évitent les modifications et rechargements inutiles.
+
+### 1. Prérequis et connexion
+
+Préparer une VM Debian 13 (par exemple 4 vCPU, 6 Gio de RAM, 40 Gio de disque), avec réseau joignable depuis le poste de contrôle. Sur Debian, lors du bootstrap initial en root :
+
+```bash
+apt update
+apt install -y sudo openssh-server python3
+usermod -aG sudo deploy  # remplacer deploy par un utilisateur existant
+systemctl enable --now ssh
+```
+
+Se reconnecter avec cet utilisateur pour prendre en compte le groupe `sudo`. Depuis macOS :
+
+```bash
+brew install ansible
+ssh-keygen -t ed25519 -f ~/.ssh/healthbridge_deploy -C healthbridge-deploy
+ssh-copy-id -i ~/.ssh/healthbridge_deploy.pub deploy@192.168.1.100
+ssh -o IdentitiesOnly=yes -i ~/.ssh/healthbridge_deploy deploy@192.168.1.100
+```
+
+L’adresse et l’utilisateur sont des exemples. Vérifier l’empreinte de la clé hôte via la console Debian avant d’accepter la première connexion (`sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Réutiliser les clés déjà créées plutôt que les écraser. Garder un accès console pendant le durcissement SSH.
+
+### 2. Inventaire et provisionnement du serveur
+
+Adapter `ansible/inventories/local/hosts.yml` :
+
+```yaml
+all:
+  children:
+    healthbridge:
+      hosts:
+        healthbridge-local:
+          ansible_host: 192.168.1.100
+          ansible_user: deploy
+          ansible_ssh_private_key_file: ~/.ssh/healthbridge_deploy
+          ansible_python_interpreter: /usr/bin/python3
+```
+
+Le fichier `ansible/inventories/local/group_vars/healthbridge.yml` permet d’accéder à la stack depuis le réseau local de la VM :
+
+```yaml
+healthbridge_app_host: "{{ ansible_host }}"
+healthbridge_public_bind_ip: "{{ ansible_host }}"
+```
+
+Ne pas exposer cette configuration directement sur Internet. Les ports Docker publiés peuvent contourner les règles UFW classiques ; un filtrage adapté aux flux Docker est nécessaire avant une mise en ligne publique.
+
+Depuis le dossier `ansible/` :
+
+```bash
+ansible-galaxy collection install -r requirements.yml
+ansible-inventory --graph
+ansible healthbridge -m ansible.builtin.ping
+ansible healthbridge -b -K -m ansible.builtin.command -a whoami
+ansible-playbook playbooks/site.yml --syntax-check
+ansible-playbook playbooks/site.yml -K
+```
+
+Le ping doit retourner `pong`, et la commande privilégiée `root`. Le playbook `site.yml` installe et configure le système et Docker ; un rôle peut être ciblé avec `--tags common`, `--tags security` ou `--tags docker`. Vérifier ensuite une nouvelle connexion SSH, `sudo ufw status verbose`, `sudo fail2ban-client status sshd` et `sudo docker run --rm hello-world`. Ne pas ajouter l’utilisateur au groupe `docker` par défaut : l’accès au daemon équivaut pratiquement à des privilèges root.
+
+### 3. Gestion des secrets avec Ansible Vault
+
+Les secrets sont distincts pour chaque environnement. Le fichier `inventories/local/vault.yml` est exclu de Git, y compris sous forme chiffrée ; seuls les modèles `vault.yml.example` sont destinés au dépôt public.
+
+```bash
+# Depuis ansible/
+openssl rand -hex 32  # nouveau mot de passe PostgreSQL
+openssl rand -hex 64  # nouveau SECRET_KEY_BASE
+EDITOR=nano ansible-vault create inventories/local/vault.yml
+```
+
+Structure attendue du contenu avant chiffrement (exemple, sans valeurs réelles) :
+
+```yaml
+vault_db_password: "<mot-de-passe-postgresql>"
+vault_rails_secret_key_base: "<clé-rails>"
+vault_datadog_api_key: ""
+vault_sentry_dsn: ""
+vault_ghcr_username: ""
+vault_ghcr_token: ""
+```
+
+Les champs d’observabilité et GHCR sont préparés pour les évolutions futures. Pour une base déjà initialisée, conserver les identifiants existants ; les modifier dans Vault ne change pas automatiquement le mot de passe PostgreSQL.
+
+```bash
+ansible-playbook playbooks/verify-vault.yml -J
+# Modifier ultérieurement un secret :
+ansible-vault edit inventories/local/vault.yml
+```
+
+`-J` demande le mot de passe Vault ; `-K` celui de sudo. Le rôle charge le Vault avec `include_vars`, valide les secrets et génère `.env.production` via Jinja2. Les tâches sensibles utilisent `no_log: true` et le rendu du fichier désactive l’affichage du diff.
+
+Vault protège le fichier chiffré au repos ; il ne chiffre pas les variables d’environnement des conteneurs et ne réalise pas de rotation automatique. Le fichier déployé reste lisible par root et par les processus privilégiés. Ne pas publier les sorties de `docker inspect` ou `docker compose config` contenant les valeurs des variables sensibles.
+
+### 4. Déployer une version applicative
+
+Avant le déploiement, préparer les clés SFTP publiques comme indiqué dans la section développement, et l’inventaire SFTP décrit ci-dessous si le rôle dynamique est intégré. S’assurer que les modifications applicatives sont commitées : `git archive HEAD` n’inclut pas les changements non commités. Vérifier qu’aucun secret n’est suivi par Git.
+
+```bash
+# Depuis ansible/
+ansible-playbook playbooks/deploy.yml --syntax-check
+ansible-playbook playbooks/deploy.yml -K -J
+```
+
+Le rôle `healthbridge` identifie le SHA Git, exporte les fichiers versionnés et transfère la release sur Debian. Il génère la configuration d’environnement, construit les images Rails et SFTP nativement si elles ne sont pas déjà présentes et démarre les services avec `community.docker.docker_compose_v2`. Le service `migrate` doit réussir avant le démarrage des services Rails ; les healthchecks sont attendus avant la mise à jour du lien `current`.
+
+```text
+/opt/healthbridge/
+├── releases/
+│   └── <commit-sha>/          # Code exporté, Compose, Dockerfiles
+├── shared/                   # root, 0700
+│   ├── .env.production       # root, 0600, hors contexte Docker
+│   └── sftp/                 # Configuration du rôle SFTP dynamique
+│       ├── accounts.conf
+│       ├── identities.yml
+│       └── keys/             # Clés publiques uniquement
+└── current -> releases/<commit-sha>/
+```
+
+Le nom de projet Compose reste `healthbridge-prod` afin de conserver les volumes entre les releases. Le marqueur `.release-ready` évite de retransférer le même commit. Le build local permet de déployer sur ARM64 sans modifier la CI actuelle AMD64 ; le pull des images GHCR multiarchitectures sera intégré lors du déploiement VPS. Cette release construite sur la VM n’est pas l’artifact scanné et publié par la CI : il s’agit d’un chemin de déploiement distinct, réservé à la démonstration locale.
+
+### 5. Vérifier le déploiement et HTTPS
+
+Sur Debian :
+
+```bash
+sudo docker ps -a
+sudo docker logs --tail 50 healthbridge-prod-caddy-1
+sudo docker exec healthbridge-prod-web-1 curl -fsS http://127.0.0.1:8080/health/ready
+```
+
+Le conteneur `web` doit être healthy et `migrate` terminé avec le code 0. Le premier déploiement sur la VM a confirmé ces états ainsi que l’accès HTTPS à `/health/live` après correction du Caddyfile.
+
+Lors d’un accès HTTPS par IP, le client ne fournit généralement pas de SNI. `default_sni {$APP_HOST}` permet à Caddy de sélectionner le certificat correspondant à l’adresse de la VM plutôt qu’à l’adresse interne du conteneur. Le certificat est émis par l’autorité locale de Caddy ; pour le vérifier côté client, récupérer uniquement son certificat public :
+
+```bash
+# Sur Debian
+sudo docker cp healthbridge-prod-caddy-1:/data/caddy/pki/authorities/local/root.crt /tmp/healthbridge-root.crt
+sudo chmod 644 /tmp/healthbridge-root.crt
+sha256sum /tmp/healthbridge-root.crt
+```
+
+```bash
+# Depuis macOS (adapter l’adresse et l’utilisateur)
+scp deploy@192.168.1.100:/tmp/healthbridge-root.crt /tmp/healthbridge-vm-root.crt
+shasum -a 256 /tmp/healthbridge-vm-root.crt
+curl --cacert /tmp/healthbridge-vm-root.crt https://192.168.1.100/health/live
+```
+
+Comparer les empreintes via un canal de confiance avant d’utiliser ce certificat. Le résultat attendu est `{"status":"alive"}`. Pour le navigateur, approuver cette CA locale uniquement si nécessaire, après vérification ; ne jamais exporter sa clé privée. Un domaine public utilisera une autorité de certification publique.
+
+Rejouer les playbooks sans modification pour contrôler l’idempotence : pas de retransfert ni de reconstruction pour un commit déjà déployé. Certains changements liés aux migrations ou à Compose peuvent subsister ; ne pas assimiler l’idempotence recherchée à une garantie de `changed=0` pour toute exécution. Les rollbacks et la rétention des anciennes releases restent à implémenter.
+
+## Provisionnement dynamique SFTP
+
+L’image SFTP ne contient plus d’utilisateurs d’établissements codés en dur. L’entrypoint valide le fichier `accounts.conf`, crée les comptes Unix, conserve leurs UID et initialise les chroots et autorisations SSH. Cette évolution du conteneur a été testée localement. Le rôle Ansible ci-dessous est prévu pour centraliser l’ensemble du cycle de vie ; sa recette sur Debian (ajout, révocation, réactivation et idempotence) reste à finaliser.
+
+```mermaid
+flowchart TD
+    Inv[Inventaire sftp.yml] --> Validate[Validation des codes, usernames, UID et clés]
+    Identities[(Registre des identités)] --> Validate
+    Validate --> Prepare[Préparation Ansible]
+    Prepare --> Accounts[accounts.conf et clés publiques]
+    Prepare --> List[SFTP_USERNAMES]
+    Prepare --> Revision[SHA-256 de configuration]
+    Prepare --> Identities
+    Inv --> Sync[Script Rails de synchronisation]
+    Sync --> PG[(PostgreSQL)]
+    Accounts --> SSH[Entrypoint OpenSSH]
+    Revision --> Compose[Recréation ciblée Compose]
+    List --> Compose
+    Compose --> SSH
+    Compose --> Collector[Collector Sidekiq]
+    SSH --> Files[(Volume SFTP préservé)]
+    Files --> Collector
+```
+
+### Inventaire des établissements
+
+Exemple de `ansible/inventories/local/sftp.yml` :
+
+```yaml
+sftp_facilities:
+  - name: "Hôpital de démonstration 1"
+    code: HOSP-001
+    username: hospital_001
+    uid: 2001
+    active: true
+    public_key_file: hospital_001.pub
+  - name: "Hôpital de démonstration 2"
+    code: HOSP-002
+    username: hospital_002
+    uid: 2002
+    active: true
+    public_key_file: hospital_002.pub
+```
+
+Les clés publiques correspondantes sont préparées sur le poste de contrôle dans `docker/sftp/keys/`. Ne jamais réattribuer un UID ou un code métier à un autre établissement. Le registre `identities.yml` conserve les associations déjà provisionnées ; désactiver une entrée plutôt que la supprimer.
+
+| Mécanisme | Rôle |
+| --- | --- |
+| Validation Ansible | Unicité des codes, usernames et UID ; contrôle du format et des clés des comptes actifs |
+| `accounts.conf` | Liste des comptes actifs au format `username:uid`, montée en lecture seule |
+| `SFTP_CONFIG_REVISION` | SHA-256 calculé à partir du fichier de comptes et des clés actives pour déclencher une recréation Compose si nécessaire |
+| `SFTP_USERNAMES` | Liste des établissements collectés, générée depuis le même inventaire |
+| `script/sync_sftp_facilities.rb` | Synchronisation des établissements gérés dans une transaction ActiveRecord, sans exposer PostgreSQL |
+| `sftp_data` / `sftp_host_keys` | Conservation des fichiers et de l’identité du serveur entre les recréations |
+
+### Ajouter, désactiver ou réactiver un établissement
+
+Après un déploiement complet de la version intégrant le rôle SFTP, générer la clé d’un établissement de démonstration supplémentaire :
+
+```bash
+# Depuis la racine du dépôt
+ssh-keygen -t ed25519 -f ~/.ssh/healthbridge_hospital_003 -C hospital_003
+cp ~/.ssh/healthbridge_hospital_003.pub docker/sftp/keys/hospital_003.pub
+```
+
+Ajouter à `sftp_facilities` une entrée unique (par exemple `HOSP-003`, `hospital_003`, UID `2003`, `active: true`, clé `hospital_003.pub`), en conservant les identités historiques. Puis :
+
+```bash
+cd ansible
+ansible-playbook playbooks/provision-sftp.yml --syntax-check
+ansible-playbook playbooks/provision-sftp.yml -K
+```
+
+Le playbook réutilise la configuration protégée de Debian et ne requiert pas le mot de passe Vault. Il cible uniquement SFTP et le collector, sans reconstruire les images. Pour changer les droits, modifier `active` ou la clé publique, puis relancer le playbook. Une modification de la configuration SFTP entraîne une courte interruption des sessions lors de la recréation ; ce n’est pas un mécanisme de révocation instantanée.
+
+### Recette à finaliser
+
+| Vérification | Résultat attendu |
+| --- | --- |
+| Ajout d’un établissement | Compte Unix avec le bon UID et établissement actif en base |
+| Connexion SFTP avec sa clé | Accès à `/incoming` uniquement |
+| Dépôt JSON avec son code métier | Collecte puis import traité par Sidekiq |
+| Accès à un autre chroot / code incohérent | Refus ou rejet |
+| `active: false` | Nouvelle connexion refusée, établissement désactivé ; données préservées |
+| `active: true` | Réactivation avec la même identité Unix |
+| Rotation de clé | Ancienne clé refusée après application, nouvelle clé acceptée |
+| Inventaire inchangé | Pas de recréation inutile ni de nouvelle écriture métier |
+
+La synchronisation Rails est transactionnelle, mais elle ne couvre pas les modifications système et Docker. En cas d’échec intermédiaire, corriger la cause et rejouer le playbook ; éviter les provisionnements et déploiements concurrents. Les identités et les fichiers doivent être intégrés à la future stratégie de sauvegarde.
 
 ## Utilisation et API REST
 
@@ -714,7 +1023,7 @@ flowchart TD
     Gate -->|Oui| Artifact[Artifacts des images scannées]
     Artifact --> Publish[Chargement et publication]
     Publish --> Registry[(GHCR — tags par SHA)]
-    Registry -.-> Future[Déploiement Ansible à venir]
+    Registry -.-> Future[Déploiement automatisé sur VPS à venir]
 ```
 
 Les contrôles applicatifs et les deux builds/scans doivent réussir pour que la publication soit autorisée. Une pull request ne publie pas d'image. Un merge déclenche une nouvelle CI sur `main` : c'est cette exécution qui décide de la publication.
@@ -741,7 +1050,7 @@ Les images construites et scannées sont transférées via des artifacts tempora
 
 Consulter les [exécutions GitHub Actions](https://github.com/louanflamain/seimeia-training-stack/actions) et les [packages GHCR](https://github.com/louanflamain?tab=packages). Le tag SHA facilite la traçabilité, mais n'est pas intrinsèquement immuable : le digest de l'image est l'identifiant à privilégier pour un déploiement strictement reproductible.
 
-Les deux publications sont indépendantes : un incident de registre peut faire réussir un push et échouer l'autre. Avant tout déploiement, vérifier que les deux images correspondant à la version choisie sont disponibles. La publication ne déclenche pas encore de déploiement distant automatique.
+Les deux publications sont indépendantes : un incident de registre peut faire réussir un push et échouer l'autre. Avant tout déploiement, vérifier que les deux images correspondant à la version choisie sont disponibles. La publication ne déclenche pas encore de déploiement distant automatique. Le déploiement Ansible sur la VM ARM64 utilise actuellement `git archive` et des builds natifs, indépendamment de GHCR.
 
 ## Exploitation et diagnostic
 
@@ -768,6 +1077,25 @@ Pour inspecter les ressources :
 ```bash
 docker stats --no-stream $(prod ps -q)
 ```
+
+### Administration de la VM Debian
+
+Depuis Debian, le raccourci suivant permet d’administrer la version actuellement déployée sans ressaisir les chemins :
+
+```bash
+hb() {
+  local release
+  release=$(sudo readlink -f /opt/healthbridge/current) || return
+  sudo docker compose --project-name healthbridge-prod \
+    --env-file /opt/healthbridge/shared/.env.production \
+    -f "$release/compose.production.yml" "$@"
+}
+
+hb ps -a
+hb logs --tail=100 web worker collector sftp
+```
+
+Les commandes `prod` des autres exemples concernent la production locale sur le poste de développement ; utiliser `hb` sur Debian. Ne pas lancer deux déploiements en parallèle.
 
 ### Sidekiq et statistiques métier
 
@@ -809,11 +1137,20 @@ prod up -d --no-build
 | Fichier non collecté | Vérifier extension, permissions, compte SFTP, code établissement, cron et logs collector |
 | Import `pending` | Vérifier les queues Sidekiq, le worker, Redis et les tentatives de réconciliation |
 | Push GHCR interrompu | Vérifier le message final et relancer le job échoué si l'artifact est encore disponible |
+| Ansible ne trouve pas `secrets.yml` | Vérifier le chemin `roles/healthbridge/tasks/`, l’arborescence et `roles_path` ; ne pas dupliquer les imports dans `playbooks/` |
+| `Missing accounts configuration` | Vérifier que `accounts.conf` est un fichier et que le bind mount `/run/sftp-accounts` existe |
+| Erreur TLS par adresse IP | Vérifier les logs Caddy, `APP_HOST`, `default_sni` et la confiance de la CA locale |
 
 ## Structure du dépôt
 
 ```text
 seimeia-training-stack/
+├── ansible/                   # Infrastructure as Code
+│   ├── ansible.cfg
+│   ├── requirements.yml       # Collections Ansible
+│   ├── inventories/           # Local / production, variables et modèles Vault
+│   ├── playbooks/             # site, verify-vault, deploy, provision-sftp
+│   └── roles/                 # common, security, docker, healthbridge, sftp
 ├── app/
 │   ├── controllers/          # API REST, interface Web, healthchecks
 │   ├── jobs/                 # Jobs d'import, collecte et réconciliation
@@ -830,8 +1167,9 @@ seimeia-training-stack/
 │   ├── rails/
 │   │   ├── development/Dockerfile
 │   │   └── production/Dockerfile
-│   ├── sftp/                 # Dockerfile, sshd_config, entrypoint
+│   ├── sftp/                 # Dockerfile, sshd_config, entrypoint, accounts.conf
 │   └── caddy/Caddyfile
+├── script/                   # Synchronisation des établissements SFTP via Rails
 ├── test/                     # Tests et fixtures
 ├── .github/workflows/ci.yml  # Tests, scans, build et publication GHCR
 ├── .env.example
@@ -842,16 +1180,17 @@ seimeia-training-stack/
 └── README.md
 ```
 
-Les fichiers `.env` réels, secrets Rails et clés privées ne doivent pas être versionnés. L'arborescence est volontairement synthétique.
+Les fichiers `.env` réels, fichiers `vault.yml`, mots de passe Vault, secrets Rails et clés privées ne doivent pas être versionnés. L'arborescence est volontairement synthétique.
 
 ## Limites et roadmap
 
 ### Compromis assumés à ce stade
 
-- Le projet utilise un hôte Docker unique. Il ne propose pas encore de haute disponibilité, de réplication ou de bascule automatique.
+- Le projet utilise un hôte Docker unique. Il ne propose pas encore de haute disponibilité, de réplication ou de bascule automatique. Le répertoire `current` facilite le suivi de version, mais ne constitue pas un rollback applicatif ou de base de données automatique.
+- UFW protège les accès à l’hôte ; les ports publiés par Docker nécessitent des règles réseau complémentaires avant une exposition sur Internet. La VM utilise un certificat TLS local ; un domaine public et une politique d’accès réseau restent à configurer.
 - La réconciliation est bornée et la déduplication protège le résultat métier ; une garantie exactly-once de bout en bout n'est pas revendiquée.
 - Les tokens API et les comptes Web ne disposent pas encore d'une isolation fine par établissement. L'isolation SFTP, elle, est implémentée au niveau des comptes et des contrôles métier.
-- Les comptes SFTP sont statiques ; la désactivation d'un établissement en base ne révoque pas automatiquement sa clé SSH.
+- Les comptes SFTP sont désormais configurables au démarrage. La désactivation via Rails seule ne révoque pas l’accès SSH ; utiliser l’inventaire Ansible pour les comptes gérés. La synchronisation PostgreSQL et la recréation des conteneurs ne sont pas atomiques : un échec intermédiaire peut nécessiter une nouvelle exécution. La recréation interrompt les sessions SFTP en cours.
 - Le collecteur possède un privilège résiduel pour lire les fichiers privés. Une configuration non-root avec permissions adaptées est une piste d'amélioration.
 - Les quotas Redis peuvent être affectés par une panne ou une éviction du cache ; l'authentification, les sessions, la réinitialisation de mot de passe et les secrets nécessitent une revue avant exposition publique.
 - Le compte PostgreSQL initialisé via `POSTGRES_USER` doit être séparé d'un compte applicatif de moindre privilège pour un durcissement ultérieur.
@@ -867,13 +1206,16 @@ Les fichiers `.env` réels, secrets Rails et clés privées ne doivent pas être
 | DevSecOps applicatif | Socle réalisé | Sessions, RBAC, tokens, rate limiting, isolation SFTP |
 | Docker et production locale | Réalisée | Images distinctes, Compose, réseaux, TLS, migrations |
 | CI et livraison d'images | Réalisée | GitHub Actions, Trivy, GHCR sur main |
-| Infrastructure as Code | À venir | VM Debian / VPS, Ansible, Docker, firewall, secrets, provisionnement SFTP idempotent |
-| Déploiement distant | À venir | Déploiement d'une version validée, contrôle des migrations, procédure de rollback |
+| Infrastructure as Code | Réalisée sur VM Debian | Ansible, rôles système, Docker, UFW, Fail2ban, Vault |
+| Déploiement Ansible | Validé sur VM ARM64 | Export Git, build natif, migrations, démarrage Compose et HTTPS |
+| Provisionnement SFTP | En cours de validation | Conteneur dynamique testé ; recette du rôle Ansible, ajout/révocation et idempotence à finaliser |
+| Déploiement VPS | À venir | Pull GHCR par version, TLS public, contrôles de santé, procédure de rollback et déploiement continu |
 | Observabilité | À venir | Datadog Agent/APM, métriques métier, logs et alertes ; Sentry pour les erreurs applicatives |
 | Résilience | À venir | Backup/restauration PostgreSQL, incidents contrôlés, tests de charge, runbooks |
-| Évolutions optionnelles | Ultérieurement | Images multiarchitecture, Terraform selon besoin, Kubernetes/K3s si pertinent |
+| CI multiarchitecture | Reportée au déploiement VPS | Builds et scans ARM64/AMD64, manifest commun par commit |
+| Évolutions optionnelles | Ultérieurement | Terraform selon besoin, Kubernetes/K3s si pertinent |
 
-### Architecture cible — non encore déployée
+### Architecture cible — VPS et observabilité (à venir)
 
 ```mermaid
 flowchart LR
@@ -892,7 +1234,7 @@ flowchart LR
     Backup -.-> Storage[(Stockage externe)]
 ```
 
-L'objectif de la prochaine phase est de reproduire la configuration sur un serveur Debian vierge avec des playbooks idempotents. L'observabilité sera activée en production et permettra de mesurer la latence HTTP, le débit d'ingestion, l'âge des jobs en attente, les erreurs, les ressources et les effets des incidents. Les données synthétiques et les secrets ne devront pas être remontés inutilement dans les outils de monitoring.
+La prochaine phase consiste à finaliser la recette SFTP et à intégrer l’observabilité sur la stack déjà déployée sur Debian. Le déploiement VPS réutilisera les rôles Ansible existants, avec téléchargement des images GHCR à la place du build sur le serveur. L'observabilité sera activée en production et permettra de mesurer la latence HTTP, le débit d'ingestion, l'âge des jobs en attente, les erreurs, les ressources et les effets des incidents. Les données synthétiques et les secrets ne devront pas être remontés inutilement dans les outils de monitoring.
 
 ## Références techniques
 
@@ -902,6 +1244,9 @@ L'objectif de la prochaine phase est de reproduire la configuration sur un serve
 - [Caddy](https://caddyserver.com/docs/)
 - [GitHub Actions](https://docs.github.com/actions)
 - [Trivy](https://trivy.dev/)
+- [Ansible](https://docs.ansible.com/)
+- [Ansible Vault](https://docs.ansible.com/ansible/latest/vault_guide/index.html)
+- [Docker Engine sur Debian](https://docs.docker.com/engine/install/debian/)
 
 ---
 
