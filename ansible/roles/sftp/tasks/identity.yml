@@ -1,0 +1,37 @@
+---
+- name: Check existing SFTP identity registry
+  ansible.builtin.stat:
+    path: "{{ sftp_shared_dir }}/identities.yml"
+  register: sftp_identity_registry
+
+- name: Load existing SFTP identities
+  when: sftp_identity_registry.stat.exists
+  block:
+    - name: Read identity registry
+      ansible.builtin.slurp:
+        src: "{{ sftp_shared_dir }}/identities.yml"
+      register: sftp_identity_content
+
+    - name: Parse registered identities
+      ansible.builtin.set_fact:
+        sftp_previous_identities: >-
+          {{ sftp_identity_content.content
+             | b64decode
+             | from_yaml }}
+
+    - name: Preserve previously assigned identities
+      ansible.builtin.assert:
+        that:
+          - >-
+            (sftp_facilities
+             | selectattr('username', 'equalto', item.username)
+             | selectattr('uid', 'equalto', item.uid)
+             | selectattr('code', 'equalto', item.code)
+             | list
+             | length) == 1
+        fail_msg: >-
+          Existing identity {{ item.username }} cannot be
+          removed or reassigned.
+      loop: "{{ sftp_previous_identities }}"
+      loop_control:
+        label: "{{ item.username }}"

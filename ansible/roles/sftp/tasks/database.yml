@@ -1,0 +1,24 @@
+---
+- name: Synchronize SFTP facilities with PostgreSQL
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --project-name
+      - healthbridge-prod
+      - --env-file
+      - "{{ sftp_env_file }}"
+      - -f
+      - compose.production.yml
+      - exec
+      - -T
+      - web
+      - bin/rails
+      - runner
+      - script/sync_sftp_facilities.rb
+    chdir: /opt/healthbridge/current
+    stdin: "{{ sftp_facilities | to_json }}"
+  register: sftp_database_sync
+  changed_when: >-
+    'SFTP_SYNC_CHANGED=0'
+    not in sftp_database_sync.stdout_lines

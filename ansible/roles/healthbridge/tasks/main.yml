@@ -7,8 +7,18 @@
 - name: Deploy application source
   ansible.builtin.import_tasks: source.yml
 
+- name: Prepare SFTP facilities configuration
+  ansible.builtin.include_role:
+    name: sftp
+    tasks_from: prepare
+
 - name: Configure HealthBridge environment
   ansible.builtin.import_tasks: configuration.yml
 
 - name: Deploy HealthBridge containers
   ansible.builtin.import_tasks: containers.yml
+
+- name: Synchronize SFTP facilities
+  ansible.builtin.include_role:
+    name: sftp
+    tasks_from: database

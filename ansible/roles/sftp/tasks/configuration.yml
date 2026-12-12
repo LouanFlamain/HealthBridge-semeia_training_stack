@@ -1,0 +1,78 @@
+---
+- name: Create shared SFTP directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - "{{ sftp_shared_dir }}"
+    - "{{ sftp_shared_dir }}/keys"
+
+- name: Select active SFTP facilities
+  ansible.builtin.set_fact:
+    sftp_active_facilities: >-
+      {{ sftp_facilities
+         | selectattr('active', 'equalto', true)
+         | sort(attribute='username')
+         | list }}
+
+- name: Generate SFTP accounts configuration
+  ansible.builtin.template:
+    src: accounts.conf.j2
+    dest: "{{ sftp_shared_dir }}/accounts.conf"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy active facilities public keys
+  ansible.builtin.copy:
+    src: "{{ sftp_public_keys_dir }}/{{ item.public_key_file }}"
+    dest: "{{ sftp_shared_dir }}/keys/{{ item.username }}.pub"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ sftp_active_facilities }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Generate active SFTP usernames
+  ansible.builtin.set_fact:
+    sftp_active_usernames: >-
+      {{ sftp_active_facilities
+         | map(attribute='username')
+         | join(',') }}
+
+- name: Calculate SFTP configuration checksums
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    checksum_algorithm: sha256
+  loop: >-
+    {{
+      [sftp_shared_dir + '/accounts.conf']
+      +
+      (sftp_active_facilities
+       | map(attribute='username')
+       | map('regex_replace', '^', sftp_shared_dir + '/keys/')
+       | map('regex_replace', '$', '.pub')
+       | list)
+    }}
+  register: sftp_config_checksums
+
+- name: Generate SFTP configuration revision
+  ansible.builtin.set_fact:
+    sftp_config_revision: >-
+      {{ sftp_config_checksums.results
+         | map(attribute='stat.checksum')
+         | list
+         | to_json
+         | hash('sha256') }}
+
+- name: Persist SFTP identity registry
+  ansible.builtin.copy:
+    content: "{{ sftp_facilities | to_nice_yaml }}"
+    dest: "{{ sftp_shared_dir }}/identities.yml"
+    owner: root
+    group: root
+    mode: "0600"

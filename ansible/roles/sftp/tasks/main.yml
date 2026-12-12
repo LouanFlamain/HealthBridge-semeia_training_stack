@@ -1,9 +1,22 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # tasks file for sftp
-- name: Load SFTP facilities configuration
-  ansible.builtin.include_vars:
-    file: "{{ sftp_config_file }}"
+- name: Verify SFTP synchronization script is deployed
+  ansible.builtin.stat:
+    path: /opt/healthbridge/current/script/sync_sftp_facilities.rb
+  register: sftp_sync_script
 
-- name: Validate SFTP configuration
-  ansible.builtin.import_tasks: validate.yml
+- name: Verify compatible HealthBridge release
+  ansible.builtin.assert:
+    that:
+      - sftp_sync_script.stat.exists
+    fail_msg: "Deploy the new HealthBridge release first."
+
+- name: Prepare SFTP facilities
+  ansible.builtin.import_tasks: prepare.yml
+
+- name: Synchronize SFTP facilities with PostgreSQL
+  ansible.builtin.import_tasks: database.yml
+
+- name: Apply SFTP configuration
+  ansible.builtin.import_tasks: apply.yml

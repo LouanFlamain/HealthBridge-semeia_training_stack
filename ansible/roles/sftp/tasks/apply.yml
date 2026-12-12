@@ -1,0 +1,40 @@
+---
+- name: Update SFTP environment variables
+  ansible.builtin.lineinfile:
+    path: "{{ sftp_env_file }}"
+    regexp: "^{{ item.key }}="
+    line: "{{ item.key }}={{ item.value }}"
+    create: false
+  loop:
+    - key: SFTP_USERNAMES
+      value: "{{ sftp_active_usernames }}"
+
+    - key: SFTP_CONFIG_REVISION
+      value: "{{ sftp_config_revision }}"
+  no_log: true
+  diff: false
+
+- name: Resolve current HealthBridge release
+  ansible.builtin.command:
+    cmd: readlink -e /opt/healthbridge/current
+  register: sftp_current_release
+  changed_when: false
+
+- name: Apply SFTP configuration
+  community.docker.docker_compose_v2:
+    project_src: "{{ sftp_current_release.stdout }}"
+    project_name: healthbridge-prod
+    files:
+      - compose.production.yml
+    env_files:
+      - "{{ sftp_env_file }}"
+    services:
+      - sftp
+      - collector
+    dependencies: false
+    state: present
+    build: never
+    pull: never
+    recreate: auto
+    wait: true
+    wait_timeout: 120

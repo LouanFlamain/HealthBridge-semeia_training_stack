@@ -1,0 +1,13 @@
+---
+- name: Load SFTP facilities configuration
+  ansible.builtin.include_vars:
+    file: "{{ sftp_config_file }}"
+
+- name: Validate SFTP configuration
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Validate persistent SFTP identities
+  ansible.builtin.import_tasks: identity.yml
+
+- name: Generate SFTP configuration
+  ansible.builtin.import_tasks: configuration.yml

@@ -16,34 +16,3 @@
     mode: "0600"
   no_log: true
   diff: false
-
-- name: Create SFTP public keys directory
-  ansible.builtin.file:
-    path: "{{ healthbridge_release_dir }}/docker/sftp/keys"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
-- name: Locate SFTP public keys
-  ansible.builtin.set_fact:
-    healthbridge_sftp_public_keys: >-
-      {{ query(
-        'ansible.builtin.fileglob',
-        healthbridge_source_dir + '/docker/sftp/keys/*.pub'
-      ) }}
-
-- name: Verify SFTP public keys are available
-  ansible.builtin.assert:
-    that:
-      - healthbridge_sftp_public_keys | length >= 2
-    fail_msg: "Missing SFTP public keys in docker/sftp/keys."
-
-- name: Deploy SFTP public keys
-  ansible.builtin.copy:
-    src: "{{ item }}"
-    dest: "{{ healthbridge_release_dir }}/docker/sftp/keys/"
-    owner: root
-    group: root
-    mode: "0644"
-  loop: "{{ healthbridge_sftp_public_keys }}"

@@ -153,6 +153,9 @@ services:
 
     restart: unless-stopped
 
+    environment:
+      SFTP_CONFIG_REVISION: "${SFTP_CONFIG_REVISION:-local}"
+
     ports:
       - "${PUBLIC_BIND_IP:-127.0.0.1}:${SFTP_PORT:-2222}:22"
 
