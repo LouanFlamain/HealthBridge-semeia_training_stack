@@ -1,0 +1,4 @@
+# Managed by Ansible
+{% for facility in sftp_facilities | selectattr('active', 'equalto', true) | sort(attribute='username') %}
+{{ facility.username }}:{{ facility.uid }}
+{% endfor %}

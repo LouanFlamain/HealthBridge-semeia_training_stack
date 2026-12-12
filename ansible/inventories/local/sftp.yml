@@ -13,3 +13,10 @@ sftp_facilities:
     uid: 2002
     active: true
     public_key_file: hospital_002.pub
+
+  - name: "Hôpital de démonstration 3"
+    code: HOSP-003
+    username: hospital_003
+    uid: 2003
+    active: true
+    public_key_file: hospital_003.pub
