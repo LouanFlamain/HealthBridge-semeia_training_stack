@@ -1,0 +1,14 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for healthbridge
+- name: Load HealthBridge secrets
+  ansible.builtin.import_tasks: secrets.yml
+
+- name: Deploy application source
+  ansible.builtin.import_tasks: source.yml
+
+- name: Configure HealthBridge environment
+  ansible.builtin.import_tasks: configuration.yml
+
+- name: Deploy HealthBridge containers
+  ansible.builtin.import_tasks: containers.yml

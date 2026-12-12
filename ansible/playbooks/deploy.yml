@@ -1,0 +1,8 @@
+---
+- name: Deploy HealthBridge application
+  hosts: healthbridge
+  become: true
+  gather_facts: true
+
+  roles:
+    - healthbridge

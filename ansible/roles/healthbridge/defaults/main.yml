@@ -1,0 +1,21 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for healthbridge
+healthbridge_root: /opt/healthbridge
+healthbridge_source_dir: "{{ playbook_dir }}/../.."
+
+healthbridge_release_dir: "{{ healthbridge_root }}/releases/{{ healthbridge_git_commit.stdout }}"
+
+healthbridge_env_file: "{{ healthbridge_root }}/shared/.env.production"
+
+healthbridge_rails_image: "healthbridge:{{ healthbridge_git_commit.stdout }}"
+healthbridge_sftp_image: "healthbridge-sftp:{{ healthbridge_git_commit.stdout }}"
+
+healthbridge_app_host: localhost
+healthbridge_public_bind_ip: "127.0.0.1"
+healthbridge_sftp_port: 2223
+
+healthbridge_db_name: healthbridge_production
+healthbridge_db_user: healthbridge
+
+healthbridge_log_level: info

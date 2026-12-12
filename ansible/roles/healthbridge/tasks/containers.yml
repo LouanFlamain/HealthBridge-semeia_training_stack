@@ -1,0 +1,69 @@
+---
+- name: Validate Docker Compose configuration
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - "{{ healthbridge_env_file }}"
+      - -f
+      - compose.production.yml
+      - config
+      - --quiet
+    chdir: "{{ healthbridge_release_dir }}"
+  changed_when: false
+
+- name: Check whether Docker images already exist
+  ansible.builtin.command:
+    argv:
+      - docker
+      - image
+      - inspect
+      - "{{ item }}"
+  loop:
+    - "{{ healthbridge_rails_image }}"
+    - "{{ healthbridge_sftp_image }}"
+  register: healthbridge_local_images
+  changed_when: false
+  failed_when: healthbridge_local_images.rc not in [0, 1]
+
+- name: Build native Docker images
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - "{{ healthbridge_env_file }}"
+      - -f
+      - compose.production.yml
+      - build
+      - web
+      - sftp
+    chdir: "{{ healthbridge_release_dir }}"
+  when: >-
+    healthbridge_local_images.results
+    | selectattr('rc', 'ne', 0)
+    | list
+    | length > 0
+
+- name: Start HealthBridge production stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ healthbridge_release_dir }}"
+    project_name: healthbridge-prod
+    files:
+      - compose.production.yml
+    env_files:
+      - "{{ healthbridge_env_file }}"
+    state: present
+    build: never
+    pull: missing
+    wait: true
+    wait_timeout: 180
+
+- name: Update current release symlink
+  ansible.builtin.file:
+    src: "{{ healthbridge_release_dir }}"
+    dest: "{{ healthbridge_root }}/current"
+    state: link
+    owner: root
+    group: root

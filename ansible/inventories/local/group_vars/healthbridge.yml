@@ -1,0 +1,3 @@
+---
+healthbridge_app_host: "{{ ansible_host }}"
+healthbridge_public_bind_ip: "{{ ansible_host }}"

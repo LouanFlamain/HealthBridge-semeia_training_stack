@@ -1,0 +1,79 @@
+---
+- name: Get current Git commit
+  ansible.builtin.command:
+    argv:
+      - git
+      - rev-parse
+      - HEAD
+    chdir: "{{ healthbridge_source_dir }}"
+  delegate_to: localhost
+  become: false
+  register: healthbridge_git_commit
+  changed_when: false
+
+- name: Create HealthBridge directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ healthbridge_root }}"
+    - "{{ healthbridge_root }}/releases"
+    - "{{ healthbridge_release_dir }}"
+
+- name: Check whether release has already been extracted
+  ansible.builtin.stat:
+    path: "{{ healthbridge_release_dir }}/.release-ready"
+  register: healthbridge_release_marker
+
+- name: Transfer Git release
+  when: not healthbridge_release_marker.stat.exists
+  block:
+    - name: Create temporary archive on control node
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .tar.gz
+      delegate_to: localhost
+      become: false
+      register: healthbridge_archive
+
+    - name: Export tracked source files
+      ansible.builtin.command:
+        argv:
+          - git
+          - archive
+          - --format=tar.gz
+          - "--output={{ healthbridge_archive.path }}"
+          - "{{ healthbridge_git_commit.stdout }}"
+        chdir: "{{ healthbridge_source_dir }}"
+      delegate_to: localhost
+      become: false
+
+    - name: Extract release on remote server
+      ansible.builtin.unarchive:
+        src: "{{ healthbridge_archive.path }}"
+        dest: "{{ healthbridge_release_dir }}"
+        remote_src: false
+        owner: root
+        group: root
+
+    - name: Mark release as ready
+      ansible.builtin.copy:
+        content: "{{ healthbridge_git_commit.stdout }}\n"
+        dest: "{{ healthbridge_release_dir }}/.release-ready"
+        owner: root
+        group: root
+        mode: "0644"
+
+  always:
+    - name: Remove temporary archive
+      ansible.builtin.file:
+        path: "{{ healthbridge_archive.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      when:
+        - healthbridge_archive is defined
+        - healthbridge_archive.path is defined
